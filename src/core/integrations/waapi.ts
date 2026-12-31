@@ -115,7 +115,7 @@ export interface RCatalogItem {
 export const CATALOG_LIMITS = { items: 300, name: 100, description: 500, category: 60, intro: 1000 } as const;
 
 export interface RDigitalCatalogInput {
-  slug?: string; name: string; description?: string; published?: boolean; expires_at?: string | null;
+  slug?: string; name: string; description?: string; published?: boolean; starts_at?: string | null; expires_at?: string | null;
   whatsapp_phone?: string; theme_color?: string; confirm_template_id?: string | null;
   status_template_id?: string | null; default_operator_id?: string | null;
   auto_create_task?: boolean; auto_notify_whatsapp?: boolean;
@@ -132,7 +132,7 @@ export interface RDigitalCatalogItem {
 }
 export interface RDigitalCatalog {
   id: string; slug: string; name: string; description: string; cover_url: string;
-  published: boolean; expires_at: string | null; whatsapp_phone: string; theme_color: string;
+  published: boolean; starts_at: string | null; expires_at: string | null; whatsapp_phone: string; theme_color: string;
   confirm_template_id: string | null; status_template_id: string | null; default_operator_id: string | null;
   auto_create_task: boolean; auto_notify_whatsapp: boolean;
   views_count: number; item_count: number; order_count: number;
@@ -666,6 +666,7 @@ function digitalCatalogBody(p: RDigitalCatalogInput) {
     name: p.name,
     description: p.description ?? '',
     ...(p.published !== undefined ? { published: p.published } : {}),
+    ...(p.starts_at ? { starts_at: p.starts_at } : {}),
     ...(p.expires_at ? { expires_at: p.expires_at } : {}),
     ...(p.whatsapp_phone !== undefined ? { whatsapp_phone: p.whatsapp_phone } : {}),
     ...(p.theme_color ? { theme_color: p.theme_color } : {}),

@@ -145,6 +145,7 @@ export function Catalog() {
   const togglePublish = (c: RDigitalCatalog, published: boolean) => run(async () => {
     const upd = await api<RDigitalCatalog>('publishDigitalCatalog', { id: c.id, published });
     setCatalogs((cur) => cur.map((x) => (x.id === upd.id ? upd : x)));
+    setPreviewKey((k) => k + 1);
   }, published ? 'Catálogo publicado' : 'Catálogo despublicado');
 
   const removeCatalog = async (c: RDigitalCatalog) => {
@@ -152,6 +153,7 @@ export function Catalog() {
     await run(async () => {
       await api('deleteDigitalCatalog', { id: c.id });
       setCatalogs((cur) => cur.filter((x) => x.id !== c.id));
+      setPreviewKey((k) => k + 1);
     }, 'Catálogo excluído');
   };
 
@@ -217,13 +219,13 @@ export function Catalog() {
               <div className="min-w-0 flex-1 text-xs">
                 {activeRule ? (
                   <>
-                    <p className="font-medium text-fg">Envio automático em texto ativo na regra “{activeRule.name}”</p>
-                    <p className="text-muted">Também responde no WhatsApp quando o cliente pedir catálogo. {!waConnected && <span className="text-warn">Conecte o WhatsApp para disparar.</span>}</p>
+                    <p className="font-medium text-fg">Envio automático ativo na regra “{activeRule.name}”</p>
+                    <p className="text-muted">Envia o link do catálogo digital publicado e vigente; se não houver nenhum no período, envia a lista de produtos abaixo. {!waConnected && <span className="text-warn">Conecte o WhatsApp para disparar.</span>}</p>
                   </>
                 ) : (
                   <>
-                    <p className="font-medium text-fg">Quer enviar a lista de produtos automaticamente no WhatsApp?</p>
-                    <p className="text-muted">Ative uma regra de resposta automática ou crie um Catálogo Digital na aba ao lado para compartilhar link público.</p>
+                    <p className="font-medium text-fg">Quer enviar seu catálogo automaticamente no WhatsApp?</p>
+                    <p className="text-muted">Ative a regra para enviar o link do catálogo digital vigente (ou a lista de produtos, caso não haja catálogo ativo no período).</p>
                   </>
                 )}
               </div>
@@ -314,7 +316,7 @@ export function Catalog() {
                 )}
               </div>
 
-              <PreviewCard intro={activeRule?.content ?? DEFAULT_RULE.content ?? ''} refreshKey={previewKey} empty={activeCount === 0} />
+              <PreviewCard intro={activeRule?.content ?? DEFAULT_RULE.content ?? ''} refreshKey={previewKey} />
             </div>
           </>
         ) : (
@@ -341,9 +343,13 @@ export function Catalog() {
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {catalogs.map((c) => {
-                  const expired = c.expires_at && new Date(c.expires_at).getTime() < Date.now();
+                  const now = Date.now();
+                  const scheduled = !!c.starts_at && new Date(c.starts_at).getTime() > now;
+                  const expired = !!c.expires_at && new Date(c.expires_at).getTime() < now;
                   const pubUrl = publicCatalogUrl(c.slug);
                   const openUrl = openCatalogUrl(c.slug);
+                  const badgeTone = !c.published || expired ? 'neutral' : scheduled ? 'amber' : 'green';
+                  const badgeLabel = !c.published ? 'Rascunho' : expired ? 'Expirado' : scheduled ? 'Agendado' : 'Publicado';
                   return (
                     <Card key={c.id} className="flex flex-col overflow-hidden">
                       <a
@@ -357,9 +363,7 @@ export function Catalog() {
                         {c.cover_url && <img src={mediaUrl(c.cover_url)} alt={c.name} className="h-full w-full object-cover opacity-75 transition-transform duration-300 group-hover:scale-105" />}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                         <div className="absolute left-3 top-3 flex gap-1.5">
-                          <Badge tone={c.published && !expired ? 'green' : 'neutral'}>
-                            {expired ? 'Expirado' : c.published ? 'Publicado' : 'Rascunho'}
-                          </Badge>
+                          <Badge tone={badgeTone}>{badgeLabel}</Badge>
                         </div>
                         <div className="absolute bottom-2.5 left-3 right-3 text-white">
                           <p className="truncate text-sm font-bold">{c.name}</p>
@@ -377,9 +381,14 @@ export function Catalog() {
                           <div><p className="text-[10px] text-muted">Acessos</p><p className="font-semibold">{c.views_count}</p></div>
                           <div><p className="text-[10px] text-muted">Pedidos</p><p className="font-semibold text-success">{c.order_count}</p></div>
                         </div>
-                        {c.expires_at && (
+                        {(c.starts_at || c.expires_at) && (
                           <p className="flex items-center gap-1.5 text-[11px] text-muted">
-                            <Calendar className="h-3.5 w-3.5" /> Validade: {new Date(c.expires_at).toLocaleDateString('pt-BR')}
+                            <Calendar className="h-3.5 w-3.5 shrink-0" />
+                            {c.starts_at && c.expires_at
+                              ? `Período: ${new Date(c.starts_at).toLocaleDateString('pt-BR')} até ${new Date(c.expires_at).toLocaleDateString('pt-BR')}`
+                              : c.starts_at
+                                ? `A partir de: ${new Date(c.starts_at).toLocaleDateString('pt-BR')}`
+                                : `Válido até: ${new Date(c.expires_at!).toLocaleDateString('pt-BR')}`}
                           </p>
                         )}
                         <div className="flex items-center justify-between border-t border-border pt-2.5">
@@ -439,6 +448,7 @@ export function Catalog() {
               const exists = cur.some((x) => x.id === saved.id);
               return exists ? cur.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...cur];
             });
+            setPreviewKey((k) => k + 1);
             setEditingCatalog(undefined);
           }}
         />
@@ -459,7 +469,7 @@ export function Catalog() {
   );
 }
 
-function PreviewCard({ intro, refreshKey, empty }: { intro: string; refreshKey: number; empty: boolean }) {
+function PreviewCard({ intro, refreshKey }: { intro: string; refreshKey: number }) {
   const [msgs, setMsgs] = useState<string[] | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -473,11 +483,11 @@ function PreviewCard({ intro, refreshKey, empty }: { intro: string; refreshKey: 
 
   return (
     <Card className="h-fit space-y-2.5 p-3.5 lg:sticky lg:top-16">
-      <SectionTitle>Prévia no WhatsApp (texto)</SectionTitle>
+      <SectionTitle>Prévia no WhatsApp</SectionTitle>
       {err ? (
         <p className="text-xs text-danger">{err}</p>
-      ) : empty || msgs?.length === 0 ? (
-        <p className="text-xs text-muted">Adicione pelo menos um item ativo para visualizar a mensagem.</p>
+      ) : msgs?.length === 0 ? (
+        <p className="text-xs text-muted">Publique um catálogo digital vigente ou ative pelo menos um produto para visualizar a mensagem.</p>
       ) : msgs === null ? (
         <p className="flex items-center gap-1.5 text-xs text-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" />Montando prévia…</p>
       ) : (
@@ -773,6 +783,7 @@ function DigitalCatalogModal({
   const [description, setDescription] = useState(initial?.description ?? '');
   const [themeColor, setThemeColor] = useState(initial?.theme_color ?? '#16A34A');
   const [whatsappPhone, setWhatsappPhone] = useState(initial?.whatsapp_phone ?? '');
+  const [startsAt, setStartsAt] = useState(initial?.starts_at ? initial.starts_at.slice(0, 10) : '');
   const [expiresAt, setExpiresAt] = useState(initial?.expires_at ? initial.expires_at.slice(0, 10) : '');
   const [published, setPublished] = useState(initial?.published ?? true);
   const [confirmTpl, setConfirmTpl] = useState(initial?.confirm_template_id ?? '');
@@ -783,8 +794,10 @@ function DigitalCatalogModal({
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const invalidDateRange = !!startsAt && !!expiresAt && expiresAt < startsAt;
+
   const save = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || invalidDateRange) return;
     setBusy(true);
     try {
       const payload: RDigitalCatalogInput = {
@@ -793,6 +806,7 @@ function DigitalCatalogModal({
         description: description.trim(),
         theme_color: themeColor,
         whatsapp_phone: whatsappPhone.trim(),
+        starts_at: startsAt ? new Date(`${startsAt}T00:00:00`).toISOString() : null,
         expires_at: expiresAt ? new Date(`${expiresAt}T23:59:59`).toISOString() : null,
         published,
         confirm_template_id: confirmTpl || null,
@@ -826,7 +840,7 @@ function DigitalCatalogModal({
         </div>
         <Field label="Descrição"><Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Texto exibido no topo da loja pública…" /></Field>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Cor principal">
             <div className="flex items-center gap-2">
               <input type="color" value={themeColor} onChange={(e) => setThemeColor(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />
@@ -834,7 +848,15 @@ function DigitalCatalogModal({
             </div>
           </Field>
           <Field label="WhatsApp da loja (botão contato)"><Input value={whatsappPhone} onChange={(e) => setWhatsappPhone(e.target.value)} placeholder="5511999998888" /></Field>
-          <Field label="Validade do catálogo (opcional)"><Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></Field>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Início da validade (opcional)" hint="Se preenchido, o catálogo só vale a partir desta data">
+            <Input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          </Field>
+          <Field label="Fim da validade (opcional)" hint={invalidDateRange ? 'Deve ser igual ou posterior à data inicial' : 'Após esta data, deixa de ser enviado no WhatsApp'}>
+            <Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+          </Field>
         </div>
 
         <Field label="Imagem de capa (opcional)">
@@ -870,7 +892,7 @@ function DigitalCatalogModal({
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" loading={busy} disabled={!name.trim()} onClick={save}>{initial ? 'Salvar' : 'Criar catálogo'}</Button>
+          <Button variant="primary" loading={busy} disabled={!name.trim() || invalidDateRange} onClick={save}>{initial ? 'Salvar' : 'Criar catálogo'}</Button>
         </div>
       </div>
     </Modal>
