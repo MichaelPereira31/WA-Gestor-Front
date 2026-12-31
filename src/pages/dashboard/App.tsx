@@ -104,28 +104,28 @@ function Shell() {
   ];
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full overflow-hidden">
       {/* Sidebar */}
-      <aside className={cn('flex shrink-0 flex-col border-r border-border bg-bg2 transition-[width] duration-200', collapsed ? 'w-[52px]' : 'w-[212px]')}>
-        <div className="flex h-12 items-center gap-2 px-3">
+      <aside className={cn('flex h-full shrink-0 flex-col overflow-hidden border-r border-border bg-bg2 transition-[width] duration-200', collapsed ? 'w-[52px]' : 'w-[212px]')}>
+        <div className="flex h-12 shrink-0 items-center gap-2 px-3">
           <img src="icons/icon48.png" className="h-6 w-6" alt="" />
           {!collapsed && <span className="text-sm font-semibold tracking-tight">{APP_NAME}</span>}
         </div>
-        <button onClick={() => setPalette(true)} className={cn('mx-2 mb-2 flex h-8 items-center gap-2 rounded-md border border-border bg-bg px-2 text-xs text-muted hover:text-fg', collapsed && 'justify-center px-0')}>
+        <button onClick={() => setPalette(true)} className={cn('mx-2 mb-2 flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-bg px-2 text-xs text-muted hover:text-fg', collapsed && 'justify-center px-0')}>
           <Search className="h-3.5 w-3.5" />{!collapsed && <><span className="flex-1 text-left">Buscar…</span><Kbd>Ctrl K</Kbd></>}
         </button>
-        <nav className="flex flex-1 flex-col gap-0.5 px-2">
+        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-1">
           {visibleNav.map((n) => {
             const active = route.page === n.page;
             return (
               <a key={n.page} href={`#/${n.page}`} title={collapsed ? n.label : undefined}
-                className={cn('focus-ring flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors', active ? 'bg-card font-medium text-fg' : 'text-muted hover:bg-card/60 hover:text-fg', collapsed && 'justify-center px-0')}>
-                <n.icon className={cn('h-4 w-4', active && 'text-primary')} />{!collapsed && n.label}
+                className={cn('focus-ring flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors', active ? 'bg-card font-medium text-fg' : 'text-muted hover:bg-card/60 hover:text-fg', collapsed && 'justify-center px-0')}>
+                <n.icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} />{!collapsed && <span className="truncate">{n.label}</span>}
               </a>
             );
           })}
         </nav>
-        <div className="flex flex-col gap-1 border-t border-border p-2">
+        <div className="flex shrink-0 flex-col gap-1 border-t border-border p-2">
           {!collapsed && <div className="mb-1 px-1"><WaStatusPill /></div>}
           {!collapsed && <UserMenu />}
           <Button variant="ghost" size={collapsed ? 'icon' : 'sm'} className={cn(!collapsed && 'justify-start')} onClick={() => saveSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}>
@@ -138,16 +138,16 @@ function Shell() {
       </aside>
 
       {/* Main */}
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {!!demoCount && !demoDismissed && (
-          <div className="flex items-center gap-2 border-b border-warn/20 bg-warn/[.06] px-5 py-2 text-xs">
+          <div className="flex shrink-0 items-center gap-2 border-b border-warn/20 bg-warn/[.06] px-5 py-2 text-xs">
             <FlaskConical className="h-3.5 w-3.5 text-warn" />
             <span className="text-fg/90">Você está vendo <b>{demoCount} contatos de demonstração</b> (marcados com <span className="rounded bg-warn/15 px-1 text-[9px] font-bold uppercase text-warn">demo</span>). Seus dados reais nunca são misturados com eles.</span>
             <Button size="sm" variant="ghost" className="ml-auto text-warn" onClick={() => run(removeDemoData, 'Dados de demonstração removidos')}>Remover demo</Button>
             <Button size="icon-sm" variant="ghost" onClick={() => { sessionStorage.setItem('demoBanner', '0'); setDemoDismissed(true); }}><X className="h-3.5 w-3.5" /></Button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {!ready ? null : (
             <>
               {route.page === 'home' && <Home onNewContact={() => setNewContact(true)} onNewTask={() => setNewTask(true)} onSchedule={() => setNewSched(true)} />}

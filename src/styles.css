@@ -11,6 +11,10 @@
 html, body, #root { height: 100%; }
 body { @apply bg-bg text-fg font-sans antialiased text-[13px]; }
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--border)) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 9999px; }
+*::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted) / 0.6); }
 ::selection { background: rgb(59 130 246 / .35); }
 input, textarea, select { color-scheme: dark; }
 :root:not(.dark) input, :root:not(.dark) textarea, :root:not(.dark) select { color-scheme: light; }

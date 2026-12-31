@@ -409,7 +409,7 @@ function OrderDetailModal({
       {!order ? (
         <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
       ) : (
-        <div className="max-h-[78vh] space-y-4 overflow-y-auto pr-1 text-xs">
+        <div className="space-y-4 text-xs">
           {/* Topo + ações rápidas */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg2 p-3">
             <div>
@@ -536,7 +536,7 @@ function OrderDetailModal({
           {/* Histórico / Auditoria */}
           <div className="space-y-2 rounded-lg border border-border p-3">
             <p className="flex items-center gap-1.5 font-semibold"><Clock className="h-3.5 w-3.5 text-primary" />Histórico de alterações</p>
-            <div className="max-h-48 divide-y divide-border/60 overflow-y-auto">
+            <div className="divide-y divide-border/60">
               {(order.history ?? []).map((h) => (
                 <div key={h.id} className="flex items-start justify-between gap-2 py-1.5">
                   <div>
@@ -615,7 +615,7 @@ function ManualOrderModal({
 
   return (
     <Modal open onClose={onClose} title="Novo pedido manual" width={720}>
-      <div className="max-h-[75vh] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nome do cliente *"><Input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
           <Field label="WhatsApp com DDD *"><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="5511999998888" /></Field>

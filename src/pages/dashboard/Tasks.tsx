@@ -148,7 +148,7 @@ export function TasksPage({ onNew: _onNew }: { onNew: () => void }) {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-hidden">
       <PageHeader title="Tarefas e lembretes" subtitle={`${counts.all} abertas · ${counts.overdue} atrasadas · arraste os cartões entre as colunas e as colunas pelo título`}>
         <Button size="sm" onClick={addColumn}><Plus className="h-3.5 w-3.5" />Nova coluna</Button>
         <Button size="sm" variant="primary" onClick={() => setCreating(cols.find((c) => c.status === 'pending') ?? cols[0])}><Plus className="h-3.5 w-3.5" />Nova tarefa <span className="opacity-60">T</span></Button>

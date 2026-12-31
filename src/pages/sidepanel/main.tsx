@@ -92,7 +92,7 @@ function SidePanel() {
         {viewId ? (
           <ContactDetail key={viewId} contactId={viewId} compact onDeleted={() => setManual(null)} />
         ) : chat && (chat.phone || chat.name) && resolved?.key === chatKey ? (
-          <div className="space-y-3 overflow-y-auto p-3">
+          <div className="h-full space-y-3 overflow-y-auto p-3">
             <div className="rounded-xl border border-border bg-card p-4 text-center">
               <Avatar name={chat.name ?? chat.phone ?? '?'} size={44} />
               <p className="mt-2 text-sm font-semibold">{chat.name ?? formatPhone(chat.phone!)}</p>

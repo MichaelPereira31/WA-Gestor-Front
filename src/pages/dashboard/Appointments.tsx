@@ -287,7 +287,7 @@ export function Appointments() {
   const draggingAppt = dragId ? list.find((x) => x.id === dragId) : undefined;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-hidden">
       <PageHeader
         title="Agendamentos"
         subtitle={`${stats.total} no período · ${stats.sent} lembrete(s) enviado(s) · ${stats.pending} na fila${stats.failed ? ` · ${stats.failed} falha(s)` : ''}`}
@@ -505,7 +505,7 @@ export function Appointments() {
           })}
         </div>
       ) : (
-        <div className="max-w-5xl flex-1 space-y-2 overflow-y-auto px-6 py-4">
+        <div className="max-w-5xl min-h-0 flex-1 space-y-2 overflow-y-auto px-6 py-4">
           {filtered.length === 0 ? (
             <Empty
               icon={CalendarCheck}

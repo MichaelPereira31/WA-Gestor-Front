@@ -88,7 +88,7 @@ export function LoginScreen({ compact }: { compact?: boolean }) {
   };
 
   return (
-    <div className={cn('flex items-center justify-center', compact ? 'p-4' : 'min-h-screen p-6')}>
+    <div className={cn('flex items-center justify-center', compact ? 'p-4' : 'h-full overflow-y-auto p-6')}>
       <Card className="w-full max-w-sm p-6">
         <div className="mb-5 flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/15"><MessageCircle className="h-5 w-5 text-primary" /></span>

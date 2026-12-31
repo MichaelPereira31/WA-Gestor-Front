@@ -195,9 +195,9 @@ export function Modal({
   useEsc(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[8vh] backdrop-blur-[2px] animate-fade-in" onMouseDown={onClose}>
-      <div className="w-full rounded-xl border border-border bg-bg2 shadow-2xl animate-pop-in" style={{ maxWidth: width }} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal>
-        <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-[2px] animate-fade-in" onMouseDown={onClose}>
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-bg2 shadow-2xl animate-pop-in" style={{ maxWidth: width }} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
@@ -206,8 +206,8 @@ export function Modal({
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>}
       </div>
     </div>
   );

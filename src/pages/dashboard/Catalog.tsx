@@ -626,7 +626,7 @@ function ProductEditorModal({
 
   return (
     <Modal open onClose={onClose} title={item ? `Editar produto: ${item.name}` : 'Novo produto'} width={720}>
-      <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+      <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Tipo">
             <div className="flex gap-2">
@@ -818,7 +818,7 @@ function DigitalCatalogModal({
 
   return (
     <Modal open onClose={onClose} title={initial ? `Editar catálogo: ${initial.name}` : 'Novo catálogo digital'} width={720}>
-      <div className="max-h-[75vh] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nome do catálogo *"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Coleção Verão 2026" autoFocus /></Field>
           <Field label="Link exclusivo (slug)" hint="Deixe vazio para gerar automaticamente"><Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="colecao-verao-2026" /></Field>
@@ -949,7 +949,7 @@ function CatalogItemsModal({
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
       ) : (
-        <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+        <div className="space-y-4">
           <div className="space-y-2">
             <p className="text-xs font-semibold">Selecionados neste catálogo ({rows.length}) — ordene ou defina preço específico</p>
             {rows.length === 0 ? (
