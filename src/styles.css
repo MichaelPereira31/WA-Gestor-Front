@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 245 247 250; --bg2: 255 255 255; --card: 255 255 255; --border: 226 231 237; --fg: 17 24 39; --muted: 100 113 130;
+}
+.dark {
+  --bg: 11 13 16; --bg2: 18 22 28; --card: 23 28 35; --border: 38 45 54; --fg: 232 237 243; --muted: 139 152 169;
+}
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-fg font-sans antialiased text-[13px]; }
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--border)) transparent; }
+::selection { background: rgb(59 130 246 / .35); }
+input, textarea, select { color-scheme: dark; }
+:root:not(.dark) input, :root:not(.dark) textarea, :root:not(.dark) select { color-scheme: light; }
+.focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-0; }

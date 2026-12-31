@@ -1,0 +1,13 @@
+// URL da API wa-gerencia, definida no build (arquivo .env: VITE_API_URL=...).
+// Para trocar: edite o .env e rode `npm run build` (o build falha se ela não estiver definida).
+// Se não for wa-gestor-api.onrender.com, *.trycloudflare.com nem localhost:8080, adicione o domínio em host_permissions no public/manifest.json.
+export const API_URL = String(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+// URL pública do site institucional (opcional; usada para links de Política de Privacidade e Termos de Uso).
+export const SITE_URL = String(import.meta.env.VITE_SITE_URL ?? '').replace(/\/+$/, '');
+export const PRIVACY_URL = SITE_URL ? `${SITE_URL}/privacidade` : '';
+export const TERMS_URL = SITE_URL ? `${SITE_URL}/termos` : '';
+
+// URL pública onde o painel web / loja digital (dist-web) está hospedado (ex.: https://loja.seudominio.com).
+// Quando definida, os links dos catálogos digitais (/c/:slug) apontam para esse domínio mesmo na extensão Chrome.
+export const STORE_URL = String(import.meta.env.VITE_STORE_URL ?? import.meta.env.VITE_WEB_URL ?? '').replace(/\/+$/, '');
