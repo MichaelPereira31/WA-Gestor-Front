@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Bot, Plus, Pencil, Trash2, Zap, Clock, MessageSquare, Webhook as WebhookIcon, AlertTriangle, CheckCircle2, XCircle, ArrowUp, ArrowDown,
-  RefreshCw, Loader2, Upload, Hourglass, Ban, Package, Sparkles,
+  RefreshCw, Loader2, Upload, Hourglass, Ban, Package, Sparkles, PhoneOff,
 } from 'lucide-react';
 import {
   db, normalizeText, relativeTime, unsupportedVars, API_TEMPLATE_VARS,
@@ -52,6 +52,9 @@ const GUIDANCE_SNIPPETS = [
   { label: '+ Pedido', text: '\n• Se já fez um pedido, envie o código (ex.: PED-2026-0001) para agilizar.' },
   { label: '+ Atendente', text: '\n• Se quiser falar direto com um atendente, basta explicar sua dúvida que já retornamos.' },
 ];
+const DEFAULT_REJECT_CALL_TEXT =
+  'Olá {{primeiro_nome}}! No momento este número está indisponível para receber ligações. Por favor, envie sua mensagem por aqui que logo um de nossos operadores entrará em contato com você.';
+
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const MAX_COOLDOWN_HOURS = 720; // a API aceita até 30 dias (43200 min)
 
@@ -229,6 +232,7 @@ export function AutoReplies() {
         </div>
 
         <div className="space-y-4">
+          {settings && <CallRejectionCard settings={settings} onSaved={setSettings} />}
           {settings && <SettingsCard settings={settings} onSaved={setSettings} />}
           <Card className="h-fit p-4">
             <SectionTitle>Últimas respostas</SectionTitle>
@@ -241,7 +245,7 @@ export function AutoReplies() {
                       <div className="flex items-center gap-1.5">
                         <HistoryIcon status={h.status} />
                         <b className="truncate">{h.contact_name || incoming?.push_name || h.phone}</b>
-                        <span className="truncate text-muted">· {(h.auto_reply_rule_id && ruleName.get(h.auto_reply_rule_id)) || 'regra removida'}</span>
+                        <span className="truncate text-muted">· {h.auto_reply_rule_id ? (ruleName.get(h.auto_reply_rule_id) || 'regra removida') : 'Ligação rejeitada'}</span>
                         <span className="ml-auto shrink-0 text-muted">{relativeTime(h.sent_at ?? h.created_at)}</span>
                       </div>
                       {incoming?.text && <p className="ml-5 truncate text-muted">“{incoming.text}”</p>}
@@ -290,6 +294,114 @@ function fromLocalRule(r: AutoReplyRule): RAutoReplyRuleInput {
     cooldown_minutes: Math.min(MAX_COOLDOWN_HOURS, Math.max(0, r.cooldownHours)) * 60,
     enabled: false,
   };
+}
+
+// ---------------- rejeição automática de ligações ----------------
+
+export function CallRejectionCard({ settings: extSettings, onSaved }: { settings?: RSettings; onSaved?: (s: RSettings) => void } = {}) {
+  const { run } = useFeedback();
+  const [localSettings, setLocalSettings] = useState<RSettings | null>(extSettings ?? null);
+  const current = extSettings ?? localSettings;
+
+  useEffect(() => {
+    if (extSettings) {
+      setLocalSettings(extSettings);
+      return;
+    }
+    let alive = true;
+    api<RSettings>('getSettings').then((s) => alive && setLocalSettings(s)).catch(() => {});
+    return () => { alive = false; };
+  }, [extSettings]);
+
+  const [enabled, setEnabled] = useState(current?.reject_calls ?? false);
+  const [message, setMessage] = useState(current?.reject_call_message || DEFAULT_REJECT_CALL_TEXT);
+
+  useEffect(() => {
+    if (!current) return;
+    setEnabled(current.reject_calls);
+    setMessage(current.reject_call_message || DEFAULT_REJECT_CALL_TEXT);
+  }, [current]);
+
+  if (!current) return null;
+
+  const badVars = unsupportedVars(message);
+  const savedMsg = current.reject_call_message || DEFAULT_REJECT_CALL_TEXT;
+  const dirtyMsg = message.trim() !== savedMsg.trim();
+
+  const applySaved = (next: RSettings) => {
+    setLocalSettings(next);
+    onSaved?.(next);
+  };
+
+  const toggleReject = (v: boolean) => {
+    setEnabled(v);
+    void run(async () => {
+      const next = await api<RSettings>('updateSettings', {
+        reject_calls: v,
+        reject_call_message: message.trim() || DEFAULT_REJECT_CALL_TEXT,
+      });
+      applySaved(next);
+    }, v ? 'Rejeição automática de ligações ativada' : 'Rejeição automática de ligações desativada');
+  };
+
+  const saveMessage = () => run(async () => {
+    const next = await api<RSettings>('updateSettings', {
+      reject_calls: enabled,
+      reject_call_message: message.trim() || DEFAULT_REJECT_CALL_TEXT,
+    });
+    applySaved(next);
+  }, 'Mensagem de ligação rejeitada salva');
+
+  return (
+    <Card className={cn('h-fit p-4', enabled && 'border-primary/30')}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <div className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', enabled ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border bg-bg2 text-muted')}>
+            <PhoneOff className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-[13px] font-semibold">Rejeitar ligações automaticamente</p>
+              <Badge tone={enabled ? 'green' : 'neutral'}>{enabled ? 'Ativa' : 'Desativada'}</Badge>
+            </div>
+            <p className="mt-0.5 text-[11px] text-muted">
+              Quando ligada, recusa chamadas recebidas no WhatsApp na hora e envia a mensagem abaixo ao cliente.
+            </p>
+          </div>
+        </div>
+        <Switch checked={enabled} onChange={toggleReject} />
+      </div>
+
+      <div className="mt-3 space-y-2">
+        <Field
+          label="Mensagem personalizada ao rejeitar ligação"
+          hint={badVars.length ? `Variável desconhecida: ${badVars.join(', ')}` : `Variáveis aceitas: ${API_TEMPLATE_VARS.join(', ')}`}
+        >
+          <Textarea
+            rows={4}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder={DEFAULT_REJECT_CALL_TEXT}
+          />
+        </Field>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            className="text-[11px] text-primary hover:underline"
+            onClick={() => setMessage(DEFAULT_REJECT_CALL_TEXT)}
+          >
+            Restaurar mensagem padrão
+          </button>
+          <div className="flex gap-2">
+            {dirtyMsg && <Button size="sm" variant="ghost" onClick={() => setMessage(savedMsg)}>Desfazer</Button>}
+            <Button size="sm" variant="primary" disabled={!dirtyMsg || badVars.length > 0 || !message.trim()} onClick={saveMessage}>
+              Salvar mensagem
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 // ---------------- horário comercial e limite ----------------

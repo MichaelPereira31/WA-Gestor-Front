@@ -230,7 +230,10 @@ export interface RAppointment {
 export const APPOINTMENT_LIMITS = { service_name: 120, notes: 1000, min_duration: 5, default_duration: 60, max_duration: 1440, max_reminder_minutes: 43200 } as const;
 export const DEFAULT_APPOINTMENT_REMINDER_TEXT = 'Olá {{primeiro_nome}}! Lembramos do seu agendamento de *{{servico}}* em {{data}} às {{hora}}. Qualquer dúvida, estamos à disposição!';
 export interface RBusinessHour { weekday: number; start: string; end: string }
-export interface RSettings { timezone: string; business_hours: RBusinessHour[]; max_per_hour: number; open_now: boolean }
+export interface RSettings {
+  timezone: string; business_hours: RBusinessHour[]; max_per_hour: number;
+  reject_calls: boolean; reject_call_message: string; open_now: boolean;
+}
 export interface RInbound {
   id: string; contact_id?: string; whatsapp_message_id: string; phone: string; push_name?: string;
   type: 'text' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'location' | 'contact'; text: string; received_at: string;
@@ -537,8 +540,17 @@ export const waData = {
   reorderAutoReplies: (p: { ids: string[] }) => call<RAutoReplyRule[]>('/auto-replies/order', { method: 'PUT', body: { ids: p.ids } }),
   autoReplyHistory: (p: { status?: OutboundStatus; limit?: number; offset?: number } = {}) => call<Page<ROutboundAutoReply>>(`/auto-replies/history${q(p)}`),
   getSettings: () => call<RSettings>('/settings'),
-  updateSettings: (p: { timezone: string; business_hours: RBusinessHour[]; max_per_hour: number }) =>
-    call<RSettings>('/settings', { method: 'PUT', body: { timezone: p.timezone, business_hours: p.business_hours.map((b) => ({ weekday: b.weekday, start: b.start, end: b.end })), max_per_hour: p.max_per_hour } }),
+  updateSettings: (p: { timezone?: string; business_hours?: RBusinessHour[]; max_per_hour?: number; reject_calls?: boolean; reject_call_message?: string }) =>
+    call<RSettings>('/settings', {
+      method: 'PUT',
+      body: {
+        ...(p.timezone !== undefined ? { timezone: p.timezone } : {}),
+        ...(p.business_hours !== undefined ? { business_hours: p.business_hours.map((b) => ({ weekday: b.weekday, start: b.start, end: b.end })) } : {}),
+        ...(p.max_per_hour !== undefined ? { max_per_hour: p.max_per_hour } : {}),
+        ...(p.reject_calls !== undefined ? { reject_calls: p.reject_calls } : {}),
+        ...(p.reject_call_message !== undefined ? { reject_call_message: p.reject_call_message } : {}),
+      },
+    }),
   listInbound: (p: { since?: string; contact_id?: string; limit?: number; offset?: number } = {}) => call<Page<RInbound>>(`/messages/inbound${q(p)}`),
 
   // catálogo de produtos/serviços (enviado pelas regras com action = 'catalog' e usado nos catálogos digitais)

@@ -19,7 +19,7 @@ import { Templates } from './Templates';
 import { TagsPage } from './TagsPage';
 import { SettingsPage } from './SettingsPage';
 import { Campaigns } from './Campaigns';
-import { AutoReplies } from './AutoReplies';
+import { AutoReplies, CallRejectionCard } from './AutoReplies';
 import { Catalog } from './Catalog';
 import { OrdersPage } from './OrdersPage';
 import { Integrations } from './Integrations';
@@ -203,6 +203,7 @@ function WhatsAppPage() {
       <PageHeader title="WhatsApp" subtitle="Conexão do WhatsApp da empresa usada para todos os envios" />
       <div className="max-w-3xl space-y-3 px-6 py-4">
         <WhatsAppCard />
+        <CallRejectionCard />
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold">Contatos da agenda do celular</p>
