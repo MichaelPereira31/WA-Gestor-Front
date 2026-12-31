@@ -11,3 +11,12 @@ export const TERMS_URL = SITE_URL ? `${SITE_URL}/termos` : '';
 // URL pública onde o painel web / loja digital (dist-web) está hospedado (ex.: https://loja.seudominio.com).
 // Quando definida, os links dos catálogos digitais (/c/:slug) apontam para esse domínio mesmo na extensão Chrome.
 export const STORE_URL = String(import.meta.env.VITE_STORE_URL ?? import.meta.env.VITE_WEB_URL ?? '').replace(/\/+$/, '');
+
+export function publicCatalogUrl(slug: string): string | null {
+  const base = STORE_URL || (typeof location !== 'undefined' && location.protocol.startsWith('http') ? location.origin : '');
+  return base ? `${base.replace(/\/+$/, '')}/c/${encodeURIComponent(slug)}` : null;
+}
+
+export function openCatalogUrl(slug: string): string {
+  return publicCatalogUrl(slug) ?? `${location.origin}${location.pathname}#/c/${encodeURIComponent(slug)}`;
+}

@@ -11,7 +11,7 @@ import {
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, Switch, Textarea, useFeedback, SectionTitle } from '@/ui/components/ui';
 import { useAuthUser, useWaState, waCall } from '@/ui/features/waapi';
 import { cn } from '@/ui/lib';
-import { STORE_URL } from '@/config';
+import { openCatalogUrl, publicCatalogUrl } from '@/config';
 import { PageHeader } from './App';
 import { go } from './router';
 
@@ -49,15 +49,6 @@ const fileToDataUrl = (file: File) =>
     reader.onerror = () => reject(new Error('Falha ao ler arquivo'));
     reader.readAsDataURL(file);
   });
-
-function publicCatalogUrl(slug: string): string | null {
-  const base = STORE_URL || (location.protocol.startsWith('http') ? location.origin : '');
-  return base ? `${base.replace(/\/+$/, '')}/c/${encodeURIComponent(slug)}` : null;
-}
-
-function previewCatalogUrl(slug: string): string {
-  return publicCatalogUrl(slug) ?? `${location.origin}${location.pathname}#/c/${encodeURIComponent(slug)}`;
-}
 
 export function Catalog() {
   const me = useAuthUser();
@@ -352,11 +343,18 @@ export function Catalog() {
                 {catalogs.map((c) => {
                   const expired = c.expires_at && new Date(c.expires_at).getTime() < Date.now();
                   const pubUrl = publicCatalogUrl(c.slug);
-                  const openUrl = previewCatalogUrl(c.slug);
+                  const openUrl = openCatalogUrl(c.slug);
                   return (
                     <Card key={c.id} className="flex flex-col overflow-hidden">
-                      <div className="relative h-32 w-full overflow-hidden" style={{ backgroundColor: c.theme_color || '#16A34A' }}>
-                        {c.cover_url && <img src={mediaUrl(c.cover_url)} alt={c.name} className="h-full w-full object-cover opacity-75" />}
+                      <a
+                        href={openUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={pubUrl ? `Abrir loja na web: ${pubUrl}` : 'Abrir prévia da loja na extensão'}
+                        className="group relative block h-32 w-full overflow-hidden"
+                        style={{ backgroundColor: c.theme_color || '#16A34A' }}
+                      >
+                        {c.cover_url && <img src={mediaUrl(c.cover_url)} alt={c.name} className="h-full w-full object-cover opacity-75 transition-transform duration-300 group-hover:scale-105" />}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                         <div className="absolute left-3 top-3 flex gap-1.5">
                           <Badge tone={c.published && !expired ? 'green' : 'neutral'}>
@@ -365,9 +363,12 @@ export function Catalog() {
                         </div>
                         <div className="absolute bottom-2.5 left-3 right-3 text-white">
                           <p className="truncate text-sm font-bold">{c.name}</p>
-                          <p className="truncate text-[11px] text-white/80">/c/{c.slug}</p>
+                          <p className="flex items-center gap-1 truncate text-[11px] text-white/85 group-hover:underline">
+                            <span className="truncate">{pubUrl ?? `/c/${c.slug}`}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </p>
                         </div>
-                      </div>
+                      </a>
 
                       <div className="flex flex-1 flex-col space-y-3 p-3.5 text-xs">
                         {c.description && <p className="line-clamp-2 text-muted">{c.description}</p>}
@@ -396,7 +397,7 @@ export function Catalog() {
                             href={openUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            title={pubUrl ? 'Abrir loja pública' : 'Abrir prévia da loja na extensão'}
+                            title={pubUrl ? `Abrir loja na web: ${pubUrl}` : 'Abrir prévia da loja na extensão'}
                             className="inline-flex h-7 items-center justify-center rounded-md border border-border px-2 text-xs text-fg hover:bg-bg2"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />

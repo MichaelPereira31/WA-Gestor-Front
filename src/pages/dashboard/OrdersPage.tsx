@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ShoppingBag, BarChart3, Search, RefreshCw, Plus, FileDown, MessageCircle, UserCheck, CreditCard, MapPin,
-  Clock, CheckCircle2, XCircle, Loader2, TrendingUp, Eye, Award, Users, Package,
+  Clock, CheckCircle2, XCircle, Loader2, TrendingUp, Eye, Award, Users, Package, ExternalLink,
 } from 'lucide-react';
 import {
   fmtDateTime, formatPhone,
@@ -11,6 +11,7 @@ import {
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, Switch, Textarea, useFeedback } from '@/ui/components/ui';
 import { useAuthUser, waCall } from '@/ui/features/waapi';
 import { cn } from '@/ui/lib';
+import { openCatalogUrl } from '@/config';
 import { PageHeader } from './App';
 import { go } from './router';
 
@@ -293,7 +294,17 @@ export function OrdersPage() {
                           <tbody className="divide-y divide-border">
                             {dash.top_catalogs.map((c) => (
                               <tr key={c.catalog_id}>
-                                <td className="py-2 font-medium">{c.catalog_name} <span className="text-muted">/c/{c.slug}</span></td>
+                                <td className="py-2 font-medium">
+                                  <a
+                                    href={openCatalogUrl(c.slug)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 hover:text-primary hover:underline"
+                                  >
+                                    {c.catalog_name} <span className="text-muted">/c/{c.slug}</span>
+                                    <ExternalLink className="h-3 w-3 text-muted" />
+                                  </a>
+                                </td>
                                 <td className="py-2">{c.views}</td>
                                 <td className="py-2">{c.orders}</td>
                                 <td className="py-2 font-semibold text-primary">{c.conversion_rate.toFixed(1)}%</td>
