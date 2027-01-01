@@ -75,7 +75,7 @@ export interface RCampaign {
 }
 export interface ROutboundAutoReply extends ROutbound { kind?: 'schedule' | 'campaign' | 'auto_reply' | 'reminder'; auto_reply_rule_id?: string; inbound_message_id?: string }
 export type RAutoReplyTrigger = 'any' | 'keyword' | 'outside_hours' | 'greeting';
-export type RAutoReplyAction = 'text' | 'webhook' | 'catalog';
+export type RAutoReplyAction = 'text' | 'webhook' | 'catalog' | 'booking';
 export interface RAutoReplyRuleInput {
   name: string; trigger: RAutoReplyTrigger; keywords?: string[]; action: RAutoReplyAction; content?: string; webhook_url?: string;
   cooldown_minutes: number; enabled?: boolean;

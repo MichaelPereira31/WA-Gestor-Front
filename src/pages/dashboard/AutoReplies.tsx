@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Bot, Plus, Pencil, Trash2, Zap, Clock, MessageSquare, Webhook as WebhookIcon, AlertTriangle, CheckCircle2, XCircle, ArrowUp, ArrowDown,
-  RefreshCw, Loader2, Upload, Hourglass, Ban, Package, Sparkles, PhoneOff,
+  RefreshCw, Loader2, Upload, Hourglass, Ban, Package, Sparkles, PhoneOff, CalendarCheck, ExternalLink,
 } from 'lucide-react';
 import {
   db, normalizeText, relativeTime, unsupportedVars, API_TEMPLATE_VARS,
   type Page, type RAutoReplyRule, type RAutoReplyRuleInput, type RAutoReplyTrigger, type RAutoReplyAction, type RSettings, type RBusinessHour,
-  type ROutboundAutoReply, type RInbound, type AutoReplyRule,
+  type ROutboundAutoReply, type RInbound, type AutoReplyRule, type RBookingSettings,
 } from '@/core';
+import { openBookingUrl, publicBookingUrl } from '@/config';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, Switch, Textarea, useFeedback, SectionTitle, Checkbox } from '@/ui/components/ui';
 import { useAuthUser, useWaState, waCall } from '@/ui/features/waapi';
 import { useSettings } from '@/ui/hooks/data';
@@ -85,26 +86,29 @@ export function AutoReplies() {
   const { run, confirm, toast } = useFeedback();
   const [rules, setRules] = useState<RAutoReplyRule[] | null>(null);
   const [settings, setSettings] = useState<RSettings | null>(null);
+  const [bookingSettings, setBookingSettings] = useState<RBookingSettings | null>(null);
   const [history, setHistory] = useState<ROutboundAutoReply[]>([]);
   const [inbound, setInbound] = useState<Map<string, RInbound>>(new Map());
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState<RAutoReplyRule | 'new' | undefined>();
+  const [editing, setEditing] = useState<RAutoReplyRule | 'new' | 'new-booking' | undefined>();
   const localRules = useLiveQuery(() => db.autoReplyRules.orderBy('priority').toArray(), []) ?? [];
 
   const load = useCallback(async () => {
     setErr('');
     try {
-      const [r, s, h, ib] = await Promise.all([
+      const [r, s, h, ib, bs] = await Promise.all([
         api<RAutoReplyRule[]>('listAutoReplies'),
         api<RSettings>('getSettings'),
         api<Page<ROutboundAutoReply>>('autoReplyHistory', { limit: 40 }),
         api<Page<RInbound>>('listInbound', { limit: 200 }),
+        api<RBookingSettings>('getBookingSettings').catch(() => null),
       ]);
       setRules([...r].sort((a, b) => a.position - b.position));
       setSettings(s);
       setHistory(h.items);
       setInbound(new Map(ib.items.map((m) => [m.id, m])));
+      setBookingSettings(bs);
     } catch (e) { setErr((e as Error).message); }
   }, []);
   const canUse = !!me && me.role !== 'admin';
@@ -165,6 +169,11 @@ export function AutoReplies() {
     <div>
       <PageHeader title="Respostas automáticas" subtitle="Responda mensagens recebidas por palavra-chave, fora do horário ou com IA (via webhook) — direto do servidor, mesmo com o navegador fechado">
         <Button size="sm" onClick={load}><RefreshCw className="h-3.5 w-3.5" />Atualizar</Button>
+        {appSettings.modules.appointments && (
+          <Button size="sm" variant="outline" onClick={() => setEditing('new-booking')} disabled={!rules}>
+            <CalendarCheck className="h-3.5 w-3.5 text-primary" />Gatilho de agendamento
+          </Button>
+        )}
         <Button size="sm" variant="primary" onClick={() => setEditing('new')} disabled={!rules}><Plus className="h-3.5 w-3.5" />Nova regra</Button>
       </PageHeader>
       <div className="grid gap-4 px-6 py-4 xl:grid-cols-[1fr_380px]">
@@ -190,6 +199,7 @@ export function AutoReplies() {
           {appSettings.modules.greeting && (
             <GreetingBanner
               greeting={list.find((r) => r.trigger === 'greeting')}
+              bookingUrl={bookingSettings?.slug ? (publicBookingUrl(bookingSettings.slug) ?? undefined) : undefined}
               ready={!!rules}
               onSaved={(saved) => setRules((cur) => {
                 const rest = (cur ?? []).filter((x) => x.id !== saved.id);
@@ -215,11 +225,18 @@ export function AutoReplies() {
                       <Badge>{T.label}</Badge>
                       {r.action === 'webhook' && <Badge tone="blue"><WebhookIcon className="h-3 w-3" />IA / webhook</Badge>}
                       {r.action === 'catalog' && <Badge tone="green"><Package className="h-3 w-3" />Catálogo</Badge>}
+                      {r.action === 'booking' && <Badge tone="blue"><CalendarCheck className="h-3 w-3" />Link de agendamento</Badge>}
                       <span className="text-[11px] text-muted">{cooldownLabel(r.cooldown_minutes, r.trigger)}</span>
                     </div>
                     {r.trigger === 'keyword' && <p className="mt-1 text-xs text-muted">Palavras: {r.keywords.join(', ')}</p>}
                     <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs">
-                      {r.action === 'webhook' ? r.webhook_url : r.action === 'catalog' ? `${r.content ? `${r.content} ` : ''}+ catálogo de produtos/serviços` : r.content}
+                      {r.action === 'webhook'
+                        ? r.webhook_url
+                        : r.action === 'catalog'
+                          ? `${r.content ? `${r.content} ` : ''}+ catálogo de produtos/serviços`
+                          : r.action === 'booking'
+                            ? `${r.content ? `${r.content} ` : ''}+ ${bookingSettings?.slug ? (publicBookingUrl(bookingSettings.slug) ?? `/agendar/${bookingSettings.slug}`) : 'link público de agendamento'}`
+                            : r.content}
                     </p>
                   </div>
                   <Switch checked={r.enabled} onChange={(v) => toggle(r, v)} />
@@ -264,7 +281,11 @@ export function AutoReplies() {
         </div>
       </div>
       <RuleEditor
-        open={!!editing} rule={editing === 'new' ? undefined : editing} open_now={settings?.open_now}
+        open={!!editing}
+        rule={editing && editing !== 'new' && editing !== 'new-booking' ? editing : undefined}
+        presetBooking={editing === 'new-booking'}
+        bookingSettings={bookingSettings}
+        open_now={settings?.open_now}
         onClose={() => setEditing(undefined)}
         onSaved={(r) => setRules((cur) => {
           const rest = (cur ?? []).filter((x) => x.id !== r.id);
@@ -473,9 +494,29 @@ function SettingsCard({ settings, onSaved }: { settings: RSettings; onSaved: (s:
 
 // ---------------- editor de regra ----------------
 
-function RuleEditor({ open, rule, onClose, onSaved, open_now }: { open: boolean; rule?: RAutoReplyRule; onClose: () => void; onSaved: (r: RAutoReplyRule) => void; open_now?: boolean }) {
+function RuleEditor({
+  open, rule, presetBooking, bookingSettings, onClose, onSaved, open_now,
+}: {
+  open: boolean;
+  rule?: RAutoReplyRule;
+  presetBooking?: boolean;
+  bookingSettings?: RBookingSettings | null;
+  onClose: () => void;
+  onSaved: (r: RAutoReplyRule) => void;
+  open_now?: boolean;
+}) {
   const { run } = useFeedback();
   const blank = { name: '', enabled: true, trigger: 'keyword' as RAutoReplyTrigger, keywords: '', action: 'text' as RAutoReplyAction, content: '', webhook_url: '', cooldownHours: 24 };
+  const bookingBlank = {
+    name: 'Enviar link de agendamento',
+    enabled: true,
+    trigger: 'keyword' as RAutoReplyTrigger,
+    keywords: 'agendar, agendamento, horário, marcar, agenda',
+    action: 'booking' as RAutoReplyAction,
+    content: 'Olá {{primeiro_nome}}! 📅 Você pode escolher o serviço e o melhor horário diretamente pelo nosso link de agendamento:',
+    webhook_url: '',
+    cooldownHours: 1,
+  };
   const [f, setF] = useState(blank);
   const [test, setTest] = useState('');
   const [saving, setSaving] = useState(false);
@@ -483,9 +524,9 @@ function RuleEditor({ open, rule, onClose, onSaved, open_now }: { open: boolean;
     if (!open) return;
     setF(rule
       ? { name: rule.name, enabled: rule.enabled, trigger: rule.trigger, keywords: rule.keywords.join(', '), action: rule.action, content: rule.content ?? '', webhook_url: rule.webhook_url ?? '', cooldownHours: rule.cooldown_minutes / 60 }
-      : blank);
+      : presetBooking ? bookingBlank : blank);
     setTest('');
-  }, [open, rule?.id]);
+  }, [open, rule?.id, presetBooking]);
 
   const keywords = f.keywords.split(',').map((k) => k.trim()).filter(Boolean);
   const badVars = useMemo(() => (f.action !== 'webhook' ? unsupportedVars(f.content) : []), [f.action, f.content]);
@@ -534,11 +575,63 @@ function RuleEditor({ open, rule, onClose, onSaved, open_now }: { open: boolean;
         <Field label="Resposta">
           <Select value={f.action} onChange={(e) => setF({ ...f, action: e.target.value as RAutoReplyAction })}>
             <option value="text">Texto fixo (com variáveis)</option>
-            <option value="webhook">IA / webhook (n8n, Make, seu backend)</option>
+            <option value="booking">Enviar link público de agendamento</option>
             <option value="catalog">Enviar o catálogo de produtos/serviços</option>
+            <option value="webhook">IA / webhook (n8n, Make, seu backend)</option>
           </Select>
         </Field>
-        {f.action === 'catalog' ? (
+        {f.action === 'booking' ? (
+          <div className="space-y-2.5">
+            <div className="rounded-lg border border-border bg-bg2/60 p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-fg">URL pública enviada ao cliente</span>
+                {bookingSettings?.slug && (
+                  <a
+                    href={openBookingUrl(bookingSettings.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                  >
+                    Abrir página <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+              <p className="mt-1 break-all font-mono text-[11px] text-primary">
+                {bookingSettings?.slug
+                  ? (publicBookingUrl(bookingSettings.slug) ?? `/agendar/${bookingSettings.slug}`)
+                  : 'Configure o link público na tela Agendamentos → Disponibilidade & Equipe'}
+              </p>
+              {bookingSettings && !bookingSettings.enabled && (
+                <p className="mt-1.5 flex items-center gap-1 text-[11px] text-warn">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />O link público de agendamento está desativado. Ative em Agendamentos para a regra disparar.
+                </p>
+              )}
+            </div>
+            <Field
+              label={`Mensagem de abertura (opcional) — variáveis: ${API_TEMPLATE_VARS.map((v) => `{{${v}}}`).join(' ')}`}
+              hint="Enviada junto com o link clicável da sua agenda pública. Se deixar vazio, o servidor envia uma saudação padrão com o link."
+            >
+              <Textarea rows={3} maxLength={1000} value={f.content} onChange={(e) => setF({ ...f, content: e.target.value })} placeholder="Olá {{primeiro_nome}}! 📅 Agende seu horário online pelo link abaixo:" />
+            </Field>
+            {badVars.length > 0 && <p className="text-xs text-danger">O servidor não conhece: {badVars.map((v) => `{{${v}}}`).join(', ')}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <a href="#/appointments" className="text-primary hover:underline">Configurar agenda pública →</a>
+              {f.trigger === 'keyword' && !f.keywords.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setF((cur) => ({
+                    ...cur,
+                    name: cur.name.trim() || 'Enviar link de agendamento',
+                    keywords: 'agendar, agendamento, horário, marcar, agenda',
+                  }))}
+                  className="text-primary hover:underline"
+                >
+                  Preencher palavras-chave sugeridas
+                </button>
+              )}
+            </div>
+          </div>
+        ) : f.action === 'catalog' ? (
           <div>
             <Field label={`Abertura (opcional) — variáveis: ${API_TEMPLATE_VARS.map((v) => `{{${v}}}`).join(' ')}`} hint="Vai antes da lista. Os itens vêm da tela Catálogo; sem itens ativos, nada é enviado.">
               <Textarea rows={2} maxLength={1000} value={f.content} onChange={(e) => setF({ ...f, content: e.target.value })} placeholder="Oi {{primeiro_nome}}! Segue nosso catálogo 👇" />
@@ -577,9 +670,10 @@ function RuleEditor({ open, rule, onClose, onSaved, open_now }: { open: boolean;
 // ---------------- saudação padronizada por inatividade ----------------
 
 function GreetingBanner({
-  greeting, ready, onSaved, onToggle,
+  greeting, bookingUrl, ready, onSaved, onToggle,
 }: {
   greeting?: RAutoReplyRule;
+  bookingUrl?: string;
   ready: boolean;
   onSaved: (r: RAutoReplyRule) => void;
   onToggle: (r: RAutoReplyRule, enabled: boolean) => void;
@@ -724,16 +818,21 @@ function GreetingBanner({
             {badVars.length > 0 && <p className="text-xs text-danger">Variável não suportada: {badVars.map((v) => `{{${v}}}`).join(', ')}</p>}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               <span className="text-[11px] text-muted">Inserir orientação:</span>
-              {GUIDANCE_SNIPPETS.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  onClick={() => setContent((cur) => `${cur.trimEnd()}${s.text}`)}
-                  className="rounded-md border border-border bg-bg2 px-2 py-0.5 text-[11px] text-muted hover:border-primary hover:text-fg"
-                >
-                  {s.label}
-                </button>
-              ))}
+              {GUIDANCE_SNIPPETS.map((s) => {
+                const text = s.label === '+ Agendamento' && bookingUrl
+                  ? `\n• Para agendar um horário online, acesse: ${bookingUrl}`
+                  : s.text;
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => setContent((cur) => `${cur.trimEnd()}${text}`)}
+                    className="rounded-md border border-border bg-bg2 px-2 py-0.5 text-[11px] text-muted hover:border-primary hover:text-fg"
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
