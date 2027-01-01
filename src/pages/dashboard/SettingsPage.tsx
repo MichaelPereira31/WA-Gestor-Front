@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Upload, Trash2, FlaskConical, ShieldCheck, Bell, Clock, Database, User, Send, Ban, Zap, AlertTriangle, Blocks, ListTodo, BadgeDollarSign, CalendarDays, CalendarCheck, Megaphone, FileText, Package, Webhook, Sparkles, Tags, Bot, MessageSquare, PhoneOff, Store, ShoppingBag } from 'lucide-react';
+import { Download, Upload, Trash2, FlaskConical, ShieldCheck, Shield, Bell, Clock, Database, User, Send, Ban, Zap, AlertTriangle, Blocks, ListTodo, BadgeDollarSign, CalendarDays, CalendarCheck, Megaphone, FileText, Package, Webhook, Sparkles, Tags, Bot, MessageSquare, PhoneOff, Store, ShoppingBag } from 'lucide-react';
 import {
   db, saveSettings, exportBackup, importBackup, wipeAllData, removeDemoData, seedDemoData, exportContactsCSV, applyRetention, updateContact,
   fmtDateTime, formatPhone, type Settings,
@@ -74,8 +74,15 @@ export function SettingsPage() {
           <Button size="sm" variant="outline" disabled={!currentPassword||!newPassword} onClick={()=>run(async()=>{await waCall('changePassword',{current_password:currentPassword,new_password:newPassword});setCurrentPassword('');setNewPassword('')},'Senha alterada')}>Alterar senha</Button>
           <p className="text-[11px] text-muted">Se esquecer a senha, peça ao dono da conta ou ao administrador para redefini-la em Equipe. O serviço não tem envio de e-mail configurado para links de recuperação.</p>
         </Section>}
-        <Section icon={Blocks} title="Funcionalidades do cliente" className="lg:col-span-2">
-          <p className="text-xs text-muted">Ative os módulos que este cliente vai usar. Os módulos desativados somem do menu e não abrem por link direto. Contatos, WhatsApp, equipe e configurações continuam disponíveis.</p>
+        {(!apiUser || apiUser.role !== 'user') && <Section icon={Blocks} title="Funcionalidades do cliente" className="lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted">Atalhos visuais de exibição neste navegador. Para controle hierárquico real no servidor (Admin → Owner → Operador), use a central de Funcionalidades e Permissões.</p>
+            {apiUser && (
+              <Button size="sm" variant="primary" onClick={() => { location.hash = '#/rbac'; }}>
+                <Shield className="h-3.5 w-3.5" />Funcionalidades e Permissões (RBAC)
+              </Button>
+            )}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {modules.map(({ key, label, description, icon: Icon }) => (
               <div key={key} className="flex items-center gap-3 rounded-lg border border-border bg-bg2 px-3 py-2.5">
@@ -85,7 +92,7 @@ export function SettingsPage() {
               </div>
             ))}
           </div>
-        </Section>
+        </Section>}
         <Section icon={User} title="Perfil e aparência">
           <Field label="Seu nome (variável {{vendedor}})"><Input defaultValue={s.sellerName} key={s.sellerName} onBlur={(e) => set({ sellerName: e.target.value })} placeholder="Ex.: Michael" /></Field>
           <Row label="Respostas rápidas com “/” no WhatsApp"><Switch checked={s.quickReplies} onChange={(v) => set({ quickReplies: v })} /></Row>

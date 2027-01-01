@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { LayoutDashboard, Users, ListTodo, CalendarDays, CalendarCheck, FileText, Tags, Settings, Search, Megaphone, Bot, Webhook, Sparkles, PanelLeftClose, PanelLeftOpen, Plus, Sun, Moon, FlaskConical, X, Smartphone, UsersRound, BadgeDollarSign, Package, ShoppingBag, Menu as MenuIcon } from 'lucide-react';
+import { LayoutDashboard, Users, ListTodo, CalendarDays, CalendarCheck, FileText, Tags, Settings, Search, Megaphone, Bot, Webhook, Sparkles, PanelLeftClose, PanelLeftOpen, Plus, Sun, Moon, FlaskConical, X, Smartphone, UsersRound, BadgeDollarSign, Package, ShoppingBag, Menu as MenuIcon, Shield } from 'lucide-react';
 import { APP_NAME, db, ensureInitialData, removeDemoData, saveSettings, type SearchHit, type Settings as AppSettings } from '@/core';
 import { Button, Card, Drawer, Kbd, useFeedback } from '@/ui/components/ui';
 import { useApplyTheme, useHotkey, useSettings, isTyping } from '@/ui/hooks/data';
@@ -25,32 +25,36 @@ import { OrdersPage } from './OrdersPage';
 import { Integrations } from './Integrations';
 import { Features } from './Features';
 import { Team } from './Team';
+import { RbacPage, UnauthorizedFeatureView } from './RbacPage';
 import { AuthGate, RemoteSyncButton, UserMenu, WaStatusPill, WhatsAppCard, useAuthUser } from '@/ui/features/waapi';
 import { NotificationBellButton, NotificationCenterDrawer, useOperatorNotifications } from '@/ui/features/notifications';
+import { RbacProvider, useRbac } from '@/ui/features/rbac';
 import type { Role } from '@/core';
 
-const NAV: { page: Page; label: string; icon: React.ElementType; key: string; roles?: Role[]; module?: keyof AppSettings['modules'] }[] = [
+const NAV: { page: Page; label: string; icon: React.ElementType; key: string; roles?: Role[]; module?: keyof AppSettings['modules']; rbacFeature?: string }[] = [
   { page: 'home', label: 'Dashboard', icon: LayoutDashboard, key: '1' },
-  { page: 'sales', label: 'Vendas', icon: BadgeDollarSign, key: 'v', module: 'sales' },
-  { page: 'whatsapp', label: 'WhatsApp', icon: Smartphone, key: 'w', roles: ['owner', 'user'] },
+  { page: 'sales', label: 'Vendas', icon: BadgeDollarSign, key: 'v', module: 'sales', rbacFeature: 'reports' },
+  { page: 'whatsapp', label: 'WhatsApp', icon: Smartphone, key: 'w', roles: ['owner', 'user'], rbacFeature: 'whatsapp' },
   { page: 'team', label: 'Equipe', icon: UsersRound, key: 'e', roles: ['admin', 'owner'] },
-  { page: 'contacts', label: 'Contatos', icon: Users, key: '2' },
-  { page: 'tasks', label: 'Tarefas', icon: ListTodo, key: '3', module: 'tasks' },
-  { page: 'agenda', label: 'Agenda', icon: CalendarDays, key: '4', module: 'agenda' },
-  { page: 'appointments', label: 'Agendamentos', icon: CalendarCheck, key: 'g', roles: ['owner', 'user'], module: 'appointments' },
-  { page: 'campaigns', label: 'Campanhas', icon: Megaphone, key: '5', module: 'campaigns' },
-  { page: 'templates', label: 'Templates', icon: FileText, key: '6', module: 'templates' },
-  { page: 'autoreplies', label: 'Respostas automáticas', icon: Bot, key: '7', module: 'autoreplies' },
-  { page: 'catalog', label: 'Catálogo', icon: Package, key: 'c', roles: ['owner', 'user'], module: 'catalog' },
-  { page: 'orders', label: 'Pedidos', icon: ShoppingBag, key: 'p', roles: ['owner', 'user'], module: 'orders' },
-  { page: 'integrations', label: 'Integrações', icon: Webhook, key: '8', module: 'integrations' },
-  { page: 'features', label: 'Recursos', icon: Sparkles, key: 'r', module: 'features' },
-  { page: 'tags', label: 'Tags', icon: Tags, key: '9', module: 'tags' },
+  { page: 'rbac', label: 'Funcionalidades e Permissões', icon: Shield, key: 'b', roles: ['admin', 'owner'] },
+  { page: 'contacts', label: 'Contatos', icon: Users, key: '2', rbacFeature: 'contacts' },
+  { page: 'tasks', label: 'Tarefas', icon: ListTodo, key: '3', module: 'tasks', rbacFeature: 'tasks' },
+  { page: 'agenda', label: 'Agenda', icon: CalendarDays, key: '4', module: 'agenda', rbacFeature: 'agenda' },
+  { page: 'appointments', label: 'Agendamentos', icon: CalendarCheck, key: 'g', roles: ['owner', 'user'], module: 'appointments', rbacFeature: 'appointments' },
+  { page: 'campaigns', label: 'Campanhas', icon: Megaphone, key: '5', module: 'campaigns', rbacFeature: 'campaigns' },
+  { page: 'templates', label: 'Templates', icon: FileText, key: '6', module: 'templates', rbacFeature: 'templates' },
+  { page: 'autoreplies', label: 'Respostas automáticas', icon: Bot, key: '7', module: 'autoreplies', rbacFeature: 'automations' },
+  { page: 'catalog', label: 'Catálogo', icon: Package, key: 'c', roles: ['owner', 'user'], module: 'catalog', rbacFeature: 'catalog' },
+  { page: 'orders', label: 'Pedidos', icon: ShoppingBag, key: 'p', roles: ['owner', 'user'], module: 'orders', rbacFeature: 'orders' },
+  { page: 'integrations', label: 'Integrações', icon: Webhook, key: '8', module: 'integrations', rbacFeature: 'crm' },
+  { page: 'features', label: 'Recursos', icon: Sparkles, key: 'r', module: 'features', rbacFeature: 'crm' },
+  { page: 'tags', label: 'Tags', icon: Tags, key: '9', module: 'tags', rbacFeature: 'contacts' },
   { page: 'settings', label: 'Configurações', icon: Settings, key: '0' },
 ];
 
 function Shell() {
   const me = useAuthUser();
+  const rbac = useRbac();
   useApplyTheme();
   const settings = useSettings();
   const route = useRoute();
@@ -66,7 +70,15 @@ function Shell() {
   const notifications = useOperatorNotifications(go);
   const demoCount = useLiveQuery(() => db.contacts.filter((c) => !!c.isDemo).count(), []);
   const [demoDismissed, setDemoDismissed] = useState(() => sessionStorage.getItem('demoBanner') === '0');
-  const visibleNav = NAV.filter((n) => (!n.roles || (me && n.roles.includes(me.role))) && (!n.module || settings.modules[n.module]));
+  const visibleNav = NAV.filter((n) =>
+    (!n.roles || (me && n.roles.includes(me.role))) &&
+    (!n.module || settings.modules[n.module]) &&
+    (!n.rbacFeature || rbac.hasFeature(n.rbacFeature)),
+  );
+  const currentNav = NAV.find((n) => n.page === route.page);
+  const routeDenied =
+    (currentNav?.roles && me && !currentNav.roles.includes(me.role)) ||
+    (currentNav?.rbacFeature && rbac.ready && !rbac.hasFeature(currentNav.rbacFeature));
 
   useEffect(() => { ensureInitialData().finally(() => setReady(true)); }, []);
   useEffect(() => localStorage.setItem('sidebar', collapsed ? '1' : '0'), [collapsed]);
@@ -242,7 +254,9 @@ function Shell() {
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {!ready ? null : (
+          {!ready ? null : routeDenied ? (
+            <UnauthorizedFeatureView featureName={currentNav?.label} />
+          ) : (
             <>
               {route.page === 'home' && <Home onNewContact={() => setNewContact(true)} onNewTask={() => setNewTask(true)} onSchedule={() => setNewSched(true)} />}
               {route.page === 'sales' && <Sales />}
@@ -258,6 +272,7 @@ function Shell() {
               {route.page === 'integrations' && <Integrations />}
               {route.page === 'whatsapp' && <WhatsAppPage />}
               {route.page === 'team' && <Team />}
+              {route.page === 'rbac' && <RbacPage />}
               {route.page === 'features' && <Features />}
               {route.page === 'tags' && <TagsPage />}
               {route.page === 'settings' && <SettingsPage />}
@@ -324,7 +339,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 }
 
 export function App() {
-  return <AuthGate><Shell /></AuthGate>;
+  return <AuthGate><RbacProvider><Shell /></RbacProvider></AuthGate>;
 }
 
 function WhatsAppPage() {

@@ -72,19 +72,21 @@ export function Field({ label, hint, children, className }: { label: string; hin
     </label>
   );
 }
-export function Checkbox({ checked, onChange, className, ...p }: { checked: boolean; onChange: (v: boolean) => void; className?: string } & Omit<React.HTMLAttributes<HTMLButtonElement>, 'onChange'>) {
+export function Checkbox({ checked, onChange, disabled, className, ...p }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; className?: string } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
+      disabled={disabled}
       onClick={(e) => {
         e.stopPropagation();
-        onChange(!checked);
+        if (!disabled) onChange(!checked);
       }}
       className={cn(
         'focus-ring flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
         checked ? 'border-primary bg-primary text-white' : 'border-border bg-bg2 hover:border-muted',
+        disabled && 'cursor-not-allowed opacity-45',
         className,
       )}
       {...p}
@@ -93,14 +95,15 @@ export function Checkbox({ checked, onChange, className, ...p }: { checked: bool
     </button>
   );
 }
-export function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export function Switch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={cn('focus-ring relative h-5 w-9 shrink-0 rounded-full transition-colors', checked ? 'bg-primary' : 'bg-border')}
+      disabled={disabled}
+      onClick={() => { if (!disabled) onChange(!checked); }}
+      className={cn('focus-ring relative h-5 w-9 shrink-0 rounded-full transition-colors', checked ? 'bg-primary' : 'bg-border', disabled && 'cursor-not-allowed opacity-45')}
     >
       <span className={cn('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all', checked ? 'left-[18px]' : 'left-0.5')} />
     </button>

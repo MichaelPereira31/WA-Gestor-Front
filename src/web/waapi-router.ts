@@ -67,6 +67,9 @@ const DATA_ALLOWED: WaDataAction[] = [
   'listTasks', 'createTask', 'updateTask', 'deleteTask', 'salesSummary', 'listTaskColumns', 'createTaskColumn', 'updateTaskColumn', 'deleteTaskColumn', 'reorderTaskColumns',
   'listNotes', 'createNote', 'updateNote', 'deleteNote',
   'listNotifications', 'unreadNotificationsCount', 'markNotificationRead', 'markAllNotificationsRead',
+  'rbacMyAccess', 'rbacAdminListFeatures', 'rbacAdminCreateFeature', 'rbacAdminUpdateFeature', 'rbacAdminAddPermission',
+  'rbacAdminListOwnerFeatures', 'rbacAdminSetOwnerFeature', 'rbacAdminListAudit',
+  'rbacOwnerListFeatures', 'rbacOwnerSetFeatureEnabled', 'rbacOwnerGetOperatorPermissions', 'rbacOwnerSetOperatorPermissions', 'rbacOwnerListAudit',
   'listGroups', 'createGroupSchedule', 'listSchedules', 'cancelSchedule',
 ];
 

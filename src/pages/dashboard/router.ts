@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 
-export type Page = 'home' | 'sales' | 'contacts' | 'tasks' | 'agenda' | 'appointments' | 'campaigns' | 'templates' | 'autoreplies' | 'catalog' | 'orders' | 'integrations' | 'whatsapp' | 'team' | 'features' | 'tags' | 'settings';
+export type Page = 'home' | 'sales' | 'contacts' | 'tasks' | 'agenda' | 'appointments' | 'campaigns' | 'templates' | 'autoreplies' | 'catalog' | 'orders' | 'integrations' | 'whatsapp' | 'team' | 'rbac' | 'features' | 'tags' | 'settings';
 export interface Route { page: Page; contactId?: string; params: URLSearchParams }
 
 function parse(): Route {
   const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
   const [page, id] = path.split('/');
-  const pages: Page[] = ['home', 'sales', 'contacts', 'tasks', 'agenda', 'appointments', 'campaigns', 'templates', 'autoreplies', 'catalog', 'orders', 'integrations', 'whatsapp', 'team', 'features', 'tags', 'settings'];
+  const pages: Page[] = ['home', 'sales', 'contacts', 'tasks', 'agenda', 'appointments', 'campaigns', 'templates', 'autoreplies', 'catalog', 'orders', 'integrations', 'whatsapp', 'team', 'rbac', 'features', 'tags', 'settings'];
   return { page: (pages.includes(page as Page) ? page : 'home') as Page, contactId: page === 'contacts' ? id : undefined, params: new URLSearchParams(qs) };
 }
 

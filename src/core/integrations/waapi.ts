@@ -199,6 +199,83 @@ export interface ROperatorNotificationList {
   unread_count: number;
 }
 
+export interface RRbacPermission {
+  id: string;
+  feature_id: string;
+  feature_code: string;
+  code: string;
+  name: string;
+  description: string;
+  position: number;
+  created_at: string;
+}
+
+export interface RRbacFeature {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  category: string;
+  icon: string;
+  active: boolean;
+  position: number;
+  authorized_owners: number;
+  enabled_owners: number;
+  permissions: RRbacPermission[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RRbacOwnerFeature {
+  feature: RRbacFeature;
+  authorized: boolean;
+  enabled: boolean;
+  effective: boolean;
+  authorized_at?: string | null;
+  updated_at?: string | null;
+  active_operators: number;
+  operator_names: string[];
+}
+
+export interface RRbacOperatorPermissionItem {
+  permission: RRbacPermission;
+  granted: boolean;
+  effective: boolean;
+}
+
+export interface RRbacOperatorFeatureAccess {
+  feature: RRbacFeature;
+  authorized: boolean;
+  enabled: boolean;
+  effective: boolean;
+  permissions: RRbacOperatorPermissionItem[];
+}
+
+export interface RRbacEffectiveAccess {
+  role: Role;
+  owner_id?: string;
+  features: RRbacOwnerFeature[];
+  permissions: string[];
+}
+
+export interface RRbacAuditLog {
+  id: string;
+  owner_id?: string | null;
+  actor_id?: string | null;
+  actor_name: string;
+  actor_role: string;
+  target_user_id?: string | null;
+  target_user_name: string;
+  feature_code: string;
+  feature_name: string;
+  permission_code: string;
+  permission_name: string;
+  action: string;
+  previous_state: string;
+  new_state: string;
+  created_at: string;
+}
+
 export const mediaUrl = (u?: string | null) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`);
 
 export type RAppointmentStatus = 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'canceled' | 'no_show';
@@ -858,6 +935,32 @@ export const waData = {
   markNotificationRead: (p: { id: string }) => call<void>(`/notifications/${id(p.id)}/read`, { method: 'POST' }),
   markAllNotificationsRead: (p: { kind?: ROperatorNotificationKind } = {}) =>
     call<void>(`/notifications/read-all${q(p)}`, { method: 'POST' }),
+  rbacMyAccess: () => call<RRbacEffectiveAccess>('/rbac/me'),
+  rbacAdminListFeatures: () => call<RRbacFeature[]>('/rbac/admin/features'),
+  rbacAdminCreateFeature: (p: { code: string; name: string; description?: string; category?: string; icon?: string; active?: boolean; permissions?: { code: string; name: string; description?: string }[] }) =>
+    call<RRbacFeature>('/rbac/admin/features', { method: 'POST', body: p }),
+  rbacAdminUpdateFeature: (p: { id: string; name: string; description?: string; category?: string; icon?: string; active: boolean }) =>
+    call<RRbacFeature>(`/rbac/admin/features/${id(p.id)}`, { method: 'PUT', body: { name: p.name, description: p.description ?? '', category: p.category ?? '', icon: p.icon ?? '', active: p.active } }),
+  rbacAdminAddPermission: (p: { feature_id: string; code: string; name: string; description?: string }) =>
+    call<RRbacPermission>(`/rbac/admin/features/${id(p.feature_id)}/permissions`, { method: 'POST', body: { code: p.code, name: p.name, description: p.description ?? '' } }),
+  rbacAdminListOwnerFeatures: (p: { owner_id: string }) =>
+    call<RRbacOwnerFeature[]>(`/rbac/admin/owners/${id(p.owner_id)}/features`),
+  rbacAdminSetOwnerFeature: (p: { owner_id: string; feature_id: string; authorized: boolean }) =>
+    call<RRbacOwnerFeature>(`/rbac/admin/owners/${id(p.owner_id)}/features/${id(p.feature_id)}`, { method: 'PUT', body: { authorized: p.authorized } }),
+  rbacAdminListAudit: (p: { owner_id?: string; limit?: number } = {}) =>
+    call<RRbacAuditLog[]>(`/rbac/admin/audit${q(p)}`),
+  rbacOwnerListFeatures: () => call<RRbacOwnerFeature[]>('/rbac/owner/features'),
+  rbacOwnerSetFeatureEnabled: (p: { feature_id: string; enabled: boolean }) =>
+    call<RRbacOwnerFeature>(`/rbac/owner/features/${id(p.feature_id)}`, { method: 'PUT', body: { enabled: p.enabled } }),
+  rbacOwnerGetOperatorPermissions: (p: { user_id: string }) =>
+    call<RRbacOperatorFeatureAccess[]>(`/rbac/owner/operators/${id(p.user_id)}/permissions`),
+  rbacOwnerSetOperatorPermissions: (p: { user_id: string; permission_id?: string; granted?: boolean; permission_ids?: string[] }) =>
+    call<RRbacOperatorFeatureAccess[]>(`/rbac/owner/operators/${id(p.user_id)}/permissions`, {
+      method: 'PUT',
+      body: p.permission_id ? { permission_id: p.permission_id, granted: p.granted } : { permission_ids: p.permission_ids ?? [] },
+    }),
+  rbacOwnerListAudit: (p: { limit?: number } = {}) =>
+    call<RRbacAuditLog[]>(`/rbac/owner/audit${q(p)}`),
 };
 
 function appointmentBody(p: RAppointmentInput) {
