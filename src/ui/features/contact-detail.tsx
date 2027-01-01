@@ -23,6 +23,7 @@ type TabKey = 'notes' | 'tasks' | 'orders' | 'messages' | 'inbound' | 'timeline'
 
 export function ContactDetail({ contactId, compact, onDeleted }: { contactId: string; compact?: boolean; onDeleted?: () => void }) {
   const contact = useLiveQuery(() => db.contacts.get(contactId), [contactId]);
+  const appSettings = useSettings();
   const [tab, setTab] = useState<TabKey>('notes');
   const [editing, setEditing] = useState(false);
   const [tplOpen, setTplOpen] = useState(false);
@@ -105,7 +106,14 @@ export function ContactDetail({ contactId, compact, onDeleted }: { contactId: st
 
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto border-b border-border px-3">
-        {([['notes', 'Notas', counts?.notes], ['tasks', 'Tarefas', counts?.tasks], ['orders', 'Pedidos', undefined], ['messages', 'Mensagens', counts?.messages], ['inbound', 'Recebidas', undefined], ['timeline', 'Timeline', undefined]] as const).map(([k, l, n]) => (
+        {([
+          ['notes', 'Notas', counts?.notes],
+          ['tasks', 'Tarefas', counts?.tasks],
+          ...(appSettings.modules.orders ? [['orders', 'Pedidos', undefined] as const] : []),
+          ['messages', 'Mensagens', counts?.messages],
+          ['inbound', 'Recebidas', undefined],
+          ['timeline', 'Timeline', undefined],
+        ] as const).map(([k, l, n]) => (
           <button key={k} onClick={() => setTab(k)} className={cn('relative shrink-0 px-2.5 py-2 text-xs font-medium transition-colors', tab === k ? 'text-fg' : 'text-muted hover:text-fg')}>
             {l}{n ? <span className="ml-1 text-muted">{n}</span> : null}
             {tab === k && <span className="absolute inset-x-1 -bottom-px h-0.5 rounded bg-primary" />}

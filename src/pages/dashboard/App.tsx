@@ -39,9 +39,9 @@ const NAV: { page: Page; label: string; icon: React.ElementType; key: string; ro
   { page: 'appointments', label: 'Agendamentos', icon: CalendarCheck, key: 'g', roles: ['owner', 'user'], module: 'appointments' },
   { page: 'campaigns', label: 'Campanhas', icon: Megaphone, key: '5', module: 'campaigns' },
   { page: 'templates', label: 'Templates', icon: FileText, key: '6', module: 'templates' },
-  { page: 'autoreplies', label: 'Respostas automáticas', icon: Bot, key: '7' },
+  { page: 'autoreplies', label: 'Respostas automáticas', icon: Bot, key: '7', module: 'autoreplies' },
   { page: 'catalog', label: 'Catálogo', icon: Package, key: 'c', roles: ['owner', 'user'], module: 'catalog' },
-  { page: 'orders', label: 'Pedidos', icon: ShoppingBag, key: 'p', roles: ['owner', 'user'], module: 'catalog' },
+  { page: 'orders', label: 'Pedidos', icon: ShoppingBag, key: 'p', roles: ['owner', 'user'], module: 'orders' },
   { page: 'integrations', label: 'Integrações', icon: Webhook, key: '8', module: 'integrations' },
   { page: 'features', label: 'Recursos', icon: Sparkles, key: 'r', module: 'features' },
   { page: 'tags', label: 'Tags', icon: Tags, key: '9', module: 'tags' },
@@ -198,12 +198,13 @@ export function App() {
 }
 
 function WhatsAppPage() {
+  const settings = useSettings();
   return (
     <div>
       <PageHeader title="WhatsApp" subtitle="Conexão do WhatsApp da empresa usada para todos os envios" />
       <div className="max-w-3xl space-y-3 px-6 py-4">
         <WhatsAppCard />
-        <CallRejectionCard />
+        {settings.modules.callRejection && <CallRejectionCard />}
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold">Contatos da agenda do celular</p>

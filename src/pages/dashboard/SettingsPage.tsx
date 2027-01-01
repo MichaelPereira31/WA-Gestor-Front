@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Upload, Trash2, FlaskConical, ShieldCheck, Bell, Clock, Database, User, Send, Ban, Zap, AlertTriangle, Blocks, ListTodo, BadgeDollarSign, CalendarDays, CalendarCheck, Megaphone, FileText, Package, Webhook, Sparkles, Tags } from 'lucide-react';
+import { Download, Upload, Trash2, FlaskConical, ShieldCheck, Bell, Clock, Database, User, Send, Ban, Zap, AlertTriangle, Blocks, ListTodo, BadgeDollarSign, CalendarDays, CalendarCheck, Megaphone, FileText, Package, Webhook, Sparkles, Tags, Bot, MessageSquare, PhoneOff, Store, ShoppingBag } from 'lucide-react';
 import {
   db, saveSettings, exportBackup, importBackup, wipeAllData, removeDemoData, seedDemoData, exportContactsCSV, applyRetention, updateContact,
   fmtDateTime, formatPhone, type Settings,
@@ -36,11 +36,23 @@ export function SettingsPage() {
     { key: 'appointments', label: 'Agendamentos', description: 'Horários de serviços e compromissos com clientes.', icon: CalendarCheck },
     { key: 'campaigns', label: 'Campanhas', description: 'Envios para listas de contatos.', icon: Megaphone },
     { key: 'templates', label: 'Templates', description: 'Modelos de mensagem e respostas rápidas.', icon: FileText },
-    { key: 'catalog', label: 'Catálogo', description: 'Produtos e serviços enviados nas respostas automáticas.', icon: Package },
+    { key: 'autoreplies', label: 'Respostas automáticas', description: 'Regras por palavra-chave, fora do horário e webhook com IA.', icon: Bot },
+    { key: 'greeting', label: 'Saudação após inatividade', description: 'Mensagem de boas-vindas e orientações no 1º contato ou retorno.', icon: MessageSquare },
+    { key: 'callRejection', label: 'Rejeição de ligações', description: 'Recusa chamadas no WhatsApp e envia aviso personalizado.', icon: PhoneOff },
+    { key: 'catalog', label: 'Catálogo de produtos', description: 'Produtos, fotos, variações, estoque e envio automático no WhatsApp.', icon: Package },
+    { key: 'digitalCatalog', label: 'Catálogos digitais e loja pública', description: 'Links públicos personalizados (/c/slug) com validade por período.', icon: Store },
+    { key: 'orders', label: 'Pedidos e dashboard da loja', description: 'Recebimento de pedidos, status, PDF, pagamento e métricas.', icon: ShoppingBag },
     { key: 'integrations', label: 'Integrações', description: 'Webhooks e conexões com outros serviços.', icon: Webhook },
     { key: 'features', label: 'Recursos', description: 'Assistente de IA e ferramentas no WhatsApp Web.', icon: Sparkles },
     { key: 'tags', label: 'Tags', description: 'Etiquetas para organizar contatos.', icon: Tags },
   ];
+
+  const toggleModule = (key: keyof Settings['modules'], enabled: boolean) => {
+    void set({ modules: { ...s.modules, [key]: enabled } });
+    if (key === 'callRejection' && !enabled && apiUser && apiUser.role !== 'admin') {
+      waCall('data', { op: 'updateSettings', args: { reject_calls: false } }).catch(() => {});
+    }
+  };
 
   const backup = async () => downloadFile(`wa-gestor-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup(), 'application/json');
   const restore = async (f?: File) => {
@@ -69,7 +81,7 @@ export function SettingsPage() {
               <div key={key} className="flex items-center gap-3 rounded-lg border border-border bg-bg2 px-3 py-2.5">
                 <Icon className="h-4 w-4 shrink-0 text-muted" />
                 <div className="min-w-0 flex-1"><p className="text-[13px] font-medium">{label}</p><p className="text-[11px] text-muted">{description}</p></div>
-                <Switch checked={s.modules[key]} onChange={(v) => set({ modules: { ...s.modules, [key]: v } })} />
+                <Switch checked={s.modules[key]} onChange={(v) => toggleModule(key, v)} />
               </div>
             ))}
           </div>

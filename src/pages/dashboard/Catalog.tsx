@@ -10,6 +10,7 @@ import {
 } from '@/core';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, Switch, Textarea, useFeedback, SectionTitle } from '@/ui/components/ui';
 import { useAuthUser, useWaState, waCall } from '@/ui/features/waapi';
+import { useSettings } from '@/ui/hooks/data';
 import { cn } from '@/ui/lib';
 import { openCatalogUrl, publicCatalogUrl } from '@/config';
 import { PageHeader } from './App';
@@ -53,8 +54,12 @@ const fileToDataUrl = (file: File) =>
 export function Catalog() {
   const me = useAuthUser();
   const wa = useWaState();
+  const appSettings = useSettings();
   const { run, confirm, toast } = useFeedback();
   const [tab, setTab] = useState<'products' | 'catalogs'>('products');
+  useEffect(() => {
+    if (!appSettings.modules.digitalCatalog && tab === 'catalogs') setTab('products');
+  }, [appSettings.modules.digitalCatalog, tab]);
 
   const [items, setItems] = useState<RCatalogItem[] | null>(null);
   const [catalogs, setCatalogs] = useState<RDigitalCatalog[]>([]);
@@ -176,7 +181,7 @@ export function Catalog() {
   return (
     <div>
       <PageHeader title="Catálogo Digital" subtitle="Cadastre produtos com fotos/variações, monte catálogos com link público e receba pedidos no CRM">
-        <Button size="sm" variant="outline" onClick={() => go('#/orders')}><ShoppingBag className="h-3.5 w-3.5" />Pedidos</Button>
+        {appSettings.modules.orders && <Button size="sm" variant="outline" onClick={() => go('#/orders')}><ShoppingBag className="h-3.5 w-3.5" />Pedidos</Button>}
         <Button size="sm" variant="ghost" onClick={load}><RefreshCw className="h-3.5 w-3.5" /></Button>
         {tab === 'products' ? (
           <Button size="sm" variant="primary" disabled={list.length >= CATALOG_LIMITS.items} onClick={() => setEditing('new')}>
@@ -199,13 +204,15 @@ export function Catalog() {
           >
             <Package className="h-3.5 w-3.5" />Produtos ({list.length})
           </button>
-          <button
-            type="button"
-            onClick={() => setTab('catalogs')}
-            className={cn('flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'catalogs' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}
-          >
-            <Store className="h-3.5 w-3.5" />Catálogos digitais ({catalogs.length})
-          </button>
+          {appSettings.modules.digitalCatalog && (
+            <button
+              type="button"
+              onClick={() => setTab('catalogs')}
+              className={cn('flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'catalogs' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}
+            >
+              <Store className="h-3.5 w-3.5" />Catálogos digitais ({catalogs.length})
+            </button>
+          )}
         </div>
       </div>
 

@@ -289,7 +289,12 @@ export interface Settings {
     appointments: boolean;
     campaigns: boolean;
     templates: boolean;
+    autoreplies: boolean;
+    greeting: boolean;
+    callRejection: boolean;
     catalog: boolean;
+    digitalCatalog: boolean;
+    orders: boolean;
     integrations: boolean;
     features: boolean;
     tags: boolean;

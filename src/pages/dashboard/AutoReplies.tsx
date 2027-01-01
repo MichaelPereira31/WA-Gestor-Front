@@ -11,6 +11,7 @@ import {
 } from '@/core';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, Switch, Textarea, useFeedback, SectionTitle, Checkbox } from '@/ui/components/ui';
 import { useAuthUser, useWaState, waCall } from '@/ui/features/waapi';
+import { useSettings } from '@/ui/hooks/data';
 import { cn } from '@/ui/lib';
 import { PageHeader } from './App';
 
@@ -80,6 +81,7 @@ const cooldownLabel = (min: number, trigger?: RAutoReplyTrigger) => {
 export function AutoReplies() {
   const me = useAuthUser();
   const wa = useWaState();
+  const appSettings = useSettings();
   const { run, confirm, toast } = useFeedback();
   const [rules, setRules] = useState<RAutoReplyRule[] | null>(null);
   const [settings, setSettings] = useState<RSettings | null>(null);
@@ -185,15 +187,17 @@ export function AutoReplies() {
             </Card>
           )}
 
-          <GreetingBanner
-            greeting={list.find((r) => r.trigger === 'greeting')}
-            ready={!!rules}
-            onSaved={(saved) => setRules((cur) => {
-              const rest = (cur ?? []).filter((x) => x.id !== saved.id);
-              return [...rest, saved].sort((a, b) => a.position - b.position);
-            })}
-            onToggle={toggle}
-          />
+          {appSettings.modules.greeting && (
+            <GreetingBanner
+              greeting={list.find((r) => r.trigger === 'greeting')}
+              ready={!!rules}
+              onSaved={(saved) => setRules((cur) => {
+                const rest = (cur ?? []).filter((x) => x.id !== saved.id);
+                return [...rest, saved].sort((a, b) => a.position - b.position);
+              })}
+              onToggle={toggle}
+            />
+          )}
 
           <p className="text-xs text-muted">As regras são avaliadas em ordem; a primeira ativa que casar responde. Na saudação por inatividade, a mensagem só sai no 1º contato ou quando o cliente fica sem mandar mensagem pelo tempo escolhido (sem interromper conversas em andamento). Mensagens de grupos não recebem resposta.</p>
           {!rules && !err && <div className="flex items-center gap-2 p-4 text-xs text-muted"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>}
@@ -232,7 +236,7 @@ export function AutoReplies() {
         </div>
 
         <div className="space-y-4">
-          {settings && <CallRejectionCard settings={settings} onSaved={setSettings} />}
+          {settings && appSettings.modules.callRejection && <CallRejectionCard settings={settings} onSaved={setSettings} />}
           {settings && <SettingsCard settings={settings} onSaved={setSettings} />}
           <Card className="h-fit p-4">
             <SectionTitle>Últimas respostas</SectionTitle>
