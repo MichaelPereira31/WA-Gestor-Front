@@ -73,7 +73,7 @@ export function Agenda({ onNew }: { onNew: () => void }) {
       <PageHeader title="Agenda" subtitle="Mensagens agendadas e tarefas">
         <Button size="sm" variant="primary" onClick={onNew}><Plus className="h-3.5 w-3.5" />Agendar <span className="opacity-60">A</span></Button>
       </PageHeader>
-      <div className="space-y-4 px-6 py-4">
+      <div className="space-y-4 px-4 py-4 md:px-6">
         <AutoSendBanner />
         <div className="flex flex-wrap items-center gap-1">
           {([['today', 'Hoje'], ['tomorrow', 'Amanhã'], ['week', 'Próximos 7 dias'], ['month', 'Mês']] as [View, string][]).map(([k, l]) => (

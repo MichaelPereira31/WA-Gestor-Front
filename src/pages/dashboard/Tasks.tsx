@@ -153,8 +153,8 @@ export function TasksPage({ onNew: _onNew }: { onNew: () => void }) {
         <Button size="sm" onClick={addColumn}><Plus className="h-3.5 w-3.5" />Nova coluna</Button>
         <Button size="sm" variant="primary" onClick={() => setCreating(cols.find((c) => c.status === 'pending') ?? cols[0])}><Plus className="h-3.5 w-3.5" />Nova tarefa <span className="opacity-60">T</span></Button>
       </PageHeader>
-      <div className="flex flex-wrap items-center gap-2 px-6 pt-4">
-        <div className="relative w-60"><Search className="absolute left-2.5 top-2 h-4 w-4 text-muted" /><Input className="pl-8" placeholder="Buscar tarefa ou contato" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3 md:px-6 md:pt-4">
+        <div className="relative w-full sm:w-60"><Search className="absolute left-2.5 top-2 h-4 w-4 text-muted" /><Input className="pl-8" placeholder="Buscar tarefa ou contato" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="flex flex-wrap gap-1">
           {FILTERS.map(([k, l]) => (
             <button key={k} onClick={() => setF(k)} className={cn('rounded-md px-2.5 py-1 text-xs', f === k ? 'bg-card font-medium text-fg' : 'text-muted hover:text-fg', k === 'overdue' && counts.overdue > 0 && f !== k && 'text-danger')}>
@@ -162,15 +162,15 @@ export function TasksPage({ onNew: _onNew }: { onNew: () => void }) {
             </button>
           ))}
         </div>
-        <div className="ml-auto flex gap-1 text-xs">
+        <div className="flex flex-wrap gap-1 text-xs sm:ml-auto">
           {(['', 'high', 'medium', 'low'] as const).map((p) => (
             <button key={p || 'all'} onClick={() => setPrio(p)} className={cn('rounded-md px-2 py-1', prio === p ? 'bg-card font-medium text-fg' : 'text-muted hover:text-fg')}>{p ? PRIORITY[p].label : 'Todas as prioridades'}</button>
           ))}
         </div>
       </div>
-      {grouped.hidden > 0 && <p className="px-6 pt-2 text-[11px] text-muted">{grouped.hidden} tarefa(s) cancelada(s) sem coluna do tipo “Cancelada” — crie uma para vê-las.</p>}
+      {grouped.hidden > 0 && <p className="px-4 pt-2 text-[11px] text-muted md:px-6">{grouped.hidden} tarefa(s) cancelada(s) sem coluna do tipo “Cancelada” — crie uma para vê-las.</p>}
 
-      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-6 py-4">
+      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-4 md:px-6">
         {cols.map((col, idx) => {
           const all = grouped.g.get(col.id) ?? [];
           const isOver = over === col.id;
@@ -192,7 +192,7 @@ export function TasksPage({ onNew: _onNew }: { onNew: () => void }) {
           const limited = col.status === 'done' && !showAllDone.has(col.id) ? all.slice(0, DONE_LIMIT) : all;
           return (
             <section key={col.id} {...dropProps} data-col={col.name}
-              className={cn('flex min-h-0 w-[300px] shrink-0 flex-col rounded-xl border bg-bg2/60 transition-colors',
+              className={cn('flex min-h-0 w-[84vw] max-w-[300px] shrink-0 flex-col rounded-xl border bg-bg2/60 transition-colors sm:w-[300px]',
                 isOver ? (drag?.kind === 'col' ? 'border-l-4 border-l-primary border-border' : 'border-primary/60 bg-primary/[.05]') : 'border-border',
                 drag?.kind === 'col' && drag.id === col.id && 'opacity-40')}>
               <header draggable={renaming !== col.id}

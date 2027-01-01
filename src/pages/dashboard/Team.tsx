@@ -62,7 +62,7 @@ export function Team() {
         <Button size="sm" onClick={load}><RefreshCw className="h-3.5 w-3.5" />Atualizar</Button>
         <Button size="sm" variant="primary" onClick={() => setCreating(true)} disabled={full} title={full ? 'Limite de atendentes ativos atingido' : undefined}><UserPlus className="h-3.5 w-3.5" />{isAdmin ? 'Novo dono' : 'Novo atendente'}</Button>
       </PageHeader>
-      <div className="max-w-4xl space-y-3 px-6 py-4">
+      <div className="max-w-4xl space-y-3 px-4 py-4 md:px-6">
         <div className="relative max-w-sm"><Search className="absolute left-2.5 top-2 h-4 w-4 text-muted"/><Input className="pl-8" placeholder="Buscar por nome, e-mail ou papel" value={search} onChange={(e)=>{setSearch(e.target.value);setOffset(0)}}/></div>
         {full && <p className="flex items-center gap-1.5 text-xs text-warn"><AlertTriangle className="h-3.5 w-3.5" />Você usou todas as {myLimit} vagas. Desative alguém ou peça ao administrador para aumentar o limite.</p>}
         {err && <p className="text-xs text-danger">{err}</p>}

@@ -33,7 +33,7 @@ export function Home({ onNewContact, onNewTask, onSchedule }: { onNewContact: ()
         <Button size="sm" variant="primary" onClick={onNewContact}><Plus className="h-3.5 w-3.5" />Contato</Button>
       </PageHeader>
 
-      <div className="space-y-6 p-6">
+      <div className="space-y-4 p-4 md:space-y-6 md:p-6">
         {/* KPIs */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {!stats ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-[84px]" />) : (

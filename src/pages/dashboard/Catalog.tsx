@@ -195,12 +195,12 @@ export function Catalog() {
       </PageHeader>
 
       {/* Abas superiores */}
-      <div className="border-b border-border bg-bg2/40 px-6">
+      <div className="overflow-x-auto border-b border-border bg-bg2/40 px-4 md:px-6">
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setTab('products')}
-            className={cn('flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'products' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}
+            className={cn('flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'products' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}
           >
             <Package className="h-3.5 w-3.5" />Produtos ({list.length})
           </button>
@@ -208,7 +208,7 @@ export function Catalog() {
             <button
               type="button"
               onClick={() => setTab('catalogs')}
-              className={cn('flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'catalogs' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}
+              className={cn('flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'catalogs' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}
             >
               <Store className="h-3.5 w-3.5" />Catálogos digitais ({catalogs.length})
             </button>
@@ -216,7 +216,7 @@ export function Catalog() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl space-y-4 px-6 py-4">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 md:px-6">
         {err && <Card className="flex items-center gap-2 border-danger/30 bg-danger/[.06] p-3 text-xs text-danger"><AlertTriangle className="h-4 w-4 shrink-0" />{err}</Card>}
 
         {tab === 'products' ? (

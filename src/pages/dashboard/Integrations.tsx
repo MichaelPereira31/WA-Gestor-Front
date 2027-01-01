@@ -20,7 +20,7 @@ export function Integrations() {
       <PageHeader title="Integrações e webhooks" subtitle="Envie eventos do CRM para n8n, Make, Zapier ou seu backend">
         <Button size="sm" variant="primary" onClick={() => setEditing('new')}><Plus className="h-3.5 w-3.5" />Novo webhook</Button>
       </PageHeader>
-      <div className="grid gap-4 px-6 py-4 xl:grid-cols-[1fr_420px]">
+      <div className="grid gap-4 px-4 py-4 md:px-6 xl:grid-cols-[1fr_420px]">
         <div className="space-y-3">
           <WhatsAppCard />
           {hooks.length === 0 && <Empty icon={WebhookIcon} title="Nenhum webhook" text="Ex.: quando um contato virar “Venda concluída”, mandar para o n8n emitir nota, avisar no Slack ou atualizar uma planilha." action={<Button size="sm" onClick={() => setEditing('new')}>Criar webhook</Button>} />}

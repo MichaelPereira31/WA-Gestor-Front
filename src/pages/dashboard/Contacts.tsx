@@ -72,10 +72,10 @@ export function Contacts({ params, onNew }: { params: URLSearchParams; onNew: ()
         <Button size="sm" variant="primary" onClick={onNew}><Plus className="h-3.5 w-3.5" />Novo <span className="opacity-60">N</span></Button>
       </PageHeader>
 
-      <div className="space-y-3 px-6 py-4">
+      <div className="space-y-3 px-4 py-4 md:px-6">
         {/* Filtros */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-72">
+          <div className="relative w-full sm:w-72">
             <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted" />
             <Input ref={searchRef} className="pl-8" placeholder="Nome, empresa ou telefone   /" value={f.q ?? ''} onChange={(e) => setF({ ...f, q: e.target.value })} />
           </div>
@@ -122,43 +122,88 @@ export function Contacts({ params, onNew }: { params: URLSearchParams; onNew: ()
           </div>
         )}
 
-        {/* Tabela */}
+        {/* Tabela (desktop) + Cards (mobile) */}
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="grid grid-cols-[28px_minmax(200px,2fr)_140px_1.4fr_120px_110px_110px_32px] items-center gap-3 border-b border-border px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-muted">
+          <div className="hidden grid-cols-[28px_minmax(200px,2fr)_140px_1.4fr_120px_110px_110px_32px] items-center gap-3 border-b border-border px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-muted md:grid">
             <Checkbox checked={allSel} onChange={(v) => setSel(v ? new Set(list.map((c) => c.id)) : new Set())} />
             <span>Contato</span><span>Status</span><span>Tags</span><span>Valor</span><span>Último</span><span>Próximo</span><span />
           </div>
           {contacts === undefined ? <div className="p-6 text-xs text-muted">Carregando…</div>
             : list.length === 0 ? (
               hasFilters ? <Empty icon={Search} title="Nenhum contato com esses filtros" action={<Button size="sm" onClick={() => setF({ sort: f.sort, tagMode: 'all' })}>Limpar filtros</Button>} />
-                : <Empty icon={Users} title="Nenhum contato ainda" text="Cadastre manualmente, importe um CSV ou salve direto do WhatsApp Web." action={<div className="flex gap-2"><Button size="sm" onClick={() => setSyncOpen(true)}><RefreshCw className="h-3.5 w-3.5" />Sincronizar com WhatsApp</Button><Button size="sm" onClick={() => setImportOpen(true)}><Upload className="h-3.5 w-3.5" />Importar CSV</Button><Button size="sm" variant="primary" onClick={onNew}><Plus className="h-3.5 w-3.5" />Novo contato</Button></div>} />
-            ) : list.map((c) => {
-              const overdue = c.nextFollowUpAt && c.nextFollowUpAt < new Date().toISOString();
-              return (
-                <div key={c.id} onClick={() => openContact(c.id)}
-                  className={cn('group grid cursor-pointer grid-cols-[28px_minmax(200px,2fr)_140px_1.4fr_120px_110px_110px_32px] items-center gap-3 border-b border-border/60 px-3 py-2 last:border-0 hover:bg-bg2', sel.has(c.id) && 'bg-primary/[.05]')}>
-                  <Checkbox checked={sel.has(c.id)} onChange={() => toggle(c.id)} />
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Avatar name={c.name} src={c.avatarUrl} size={28} />
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">{c.name}{c.isDemo && <DemoBadge />}{c.consentStatus === 'opted_out' && <Badge tone="red">opt-out</Badge>}</p>
-                      <p className="truncate text-[11px] text-muted">{formatPhone(c.phone)}{c.company && ` · ${c.company}`}</p>
-                    </div>
-                  </div>
-                  <span><StatusBadge status={c.status} /></span>
-                  <div className="flex min-w-0 flex-wrap gap-1 overflow-hidden" style={{ maxHeight: 20 }}>{c.tagIds.map((t) => tagMap.get(t) && <TagChip key={t} size="xs" name={tagMap.get(t)!.name} color={tagMap.get(t)!.color} />)}</div>
-                  <span className="text-xs tabular-nums">{fmtMoney(c.potentialValue)}</span>
-                  <span className="text-xs text-muted">{relativeTime(c.lastInteractionAt)}</span>
-                  <span className={cn('text-xs', overdue ? 'text-danger' : 'text-muted')}>{c.nextFollowUpAt ? fmtDateTime(c.nextFollowUpAt) : '—'}</span>
-                  <Menu trigger={<Button size="icon-sm" variant="ghost" className="opacity-0 group-hover:opacity-100">⋯</Button>} items={[
-                    { label: 'Abrir conversa', icon: MessageCircle, onClick: () => messaging.send({ contact: c, text: '' }) },
-                    { label: 'Editar', icon: Pencil, onClick: () => setEditing(c) },
-                    { label: 'Copiar telefone', icon: CopyIcon, onClick: () => navigator.clipboard.writeText(c.phone).then(() => toast('Telefone copiado')) },
-                    { label: 'Excluir', icon: Trash2, danger: true, onClick: () => bulkDelete([c.id]) },
-                  ]} />
+                : <Empty icon={Users} title="Nenhum contato ainda" text="Cadastre manualmente, importe um CSV ou salve direto do WhatsApp Web." action={<div className="flex flex-wrap justify-center gap-2"><Button size="sm" onClick={() => setSyncOpen(true)}><RefreshCw className="h-3.5 w-3.5" />Sincronizar com WhatsApp</Button><Button size="sm" onClick={() => setImportOpen(true)}><Upload className="h-3.5 w-3.5" />Importar CSV</Button><Button size="sm" variant="primary" onClick={onNew}><Plus className="h-3.5 w-3.5" />Novo contato</Button></div>} />
+            ) : (
+              <>
+                {/* Desktop */}
+                <div className="hidden md:block">
+                  {list.map((c) => {
+                    const overdue = c.nextFollowUpAt && c.nextFollowUpAt < new Date().toISOString();
+                    return (
+                      <div key={c.id} onClick={() => openContact(c.id)}
+                        className={cn('group grid cursor-pointer grid-cols-[28px_minmax(200px,2fr)_140px_1.4fr_120px_110px_110px_32px] items-center gap-3 border-b border-border/60 px-3 py-2 last:border-0 hover:bg-bg2', sel.has(c.id) && 'bg-primary/[.05]')}>
+                        <Checkbox checked={sel.has(c.id)} onChange={() => toggle(c.id)} />
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Avatar name={c.name} src={c.avatarUrl} size={28} />
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">{c.name}{c.isDemo && <DemoBadge />}{c.consentStatus === 'opted_out' && <Badge tone="red">opt-out</Badge>}</p>
+                            <p className="truncate text-[11px] text-muted">{formatPhone(c.phone)}{c.company && ` · ${c.company}`}</p>
+                          </div>
+                        </div>
+                        <span><StatusBadge status={c.status} /></span>
+                        <div className="flex min-w-0 flex-wrap gap-1 overflow-hidden" style={{ maxHeight: 20 }}>{c.tagIds.map((t) => tagMap.get(t) && <TagChip key={t} size="xs" name={tagMap.get(t)!.name} color={tagMap.get(t)!.color} />)}</div>
+                        <span className="text-xs tabular-nums">{fmtMoney(c.potentialValue)}</span>
+                        <span className="text-xs text-muted">{relativeTime(c.lastInteractionAt)}</span>
+                        <span className={cn('text-xs', overdue ? 'text-danger' : 'text-muted')}>{c.nextFollowUpAt ? fmtDateTime(c.nextFollowUpAt) : '—'}</span>
+                        <Menu trigger={<Button size="icon-sm" variant="ghost" className="opacity-0 group-hover:opacity-100">⋯</Button>} items={[
+                          { label: 'Abrir conversa', icon: MessageCircle, onClick: () => messaging.send({ contact: c, text: '' }) },
+                          { label: 'Editar', icon: Pencil, onClick: () => setEditing(c) },
+                          { label: 'Copiar telefone', icon: CopyIcon, onClick: () => navigator.clipboard.writeText(c.phone).then(() => toast('Telefone copiado')) },
+                          { label: 'Excluir', icon: Trash2, danger: true, onClick: () => bulkDelete([c.id]) },
+                        ]} />
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+
+                {/* Mobile */}
+                <div className="divide-y divide-border/70 md:hidden">
+                  {list.map((c) => {
+                    const overdue = c.nextFollowUpAt && c.nextFollowUpAt < new Date().toISOString();
+                    return (
+                      <div key={c.id} onClick={() => openContact(c.id)}
+                        className={cn('flex cursor-pointer items-start gap-2.5 px-3 py-3 active:bg-bg2', sel.has(c.id) && 'bg-primary/[.05]')}>
+                        <div className="pt-1"><Checkbox checked={sel.has(c.id)} onChange={() => toggle(c.id)} /></div>
+                        <Avatar name={c.name} src={c.avatarUrl} size={34} />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold">
+                              <span className="truncate">{c.name}</span>
+                              {c.isDemo && <DemoBadge />}
+                              {c.consentStatus === 'opted_out' && <Badge tone="red">opt-out</Badge>}
+                            </p>
+                            {c.potentialValue != null && <span className="shrink-0 text-xs font-semibold tabular-nums">{fmtMoney(c.potentialValue)}</span>}
+                          </div>
+                          <p className="truncate text-xs text-muted">{formatPhone(c.phone)}{c.company && ` · ${c.company}`}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            <StatusBadge status={c.status} />
+                            {c.tagIds.slice(0, 3).map((t) => tagMap.get(t) && <TagChip key={t} size="xs" name={tagMap.get(t)!.name} color={tagMap.get(t)!.color} />)}
+                            <span className={cn('ml-auto text-[11px]', overdue ? 'text-danger' : 'text-muted')}>
+                              {c.nextFollowUpAt ? fmtDateTime(c.nextFollowUpAt) : relativeTime(c.lastInteractionAt)}
+                            </span>
+                          </div>
+                        </div>
+                        <Menu trigger={<Button size="icon-sm" variant="ghost">⋯</Button>} items={[
+                          { label: 'Abrir conversa', icon: MessageCircle, onClick: () => messaging.send({ contact: c, text: '' }) },
+                          { label: 'Editar', icon: Pencil, onClick: () => setEditing(c) },
+                          { label: 'Copiar telefone', icon: CopyIcon, onClick: () => navigator.clipboard.writeText(c.phone).then(() => toast('Telefone copiado')) },
+                          { label: 'Excluir', icon: Trash2, danger: true, onClick: () => bulkDelete([c.id]) },
+                        ]} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
         </div>
       </div>
 

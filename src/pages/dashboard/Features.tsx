@@ -29,7 +29,7 @@ export function Features() {
   return (
     <div>
       <PageHeader title="Recursos" subtitle="Ative o que aparece no WhatsApp Web e configure o assistente de IA" />
-      <div className="grid gap-4 px-6 py-4 xl:grid-cols-[1fr_460px]">
+      <div className="grid gap-4 px-4 py-4 md:px-6 xl:grid-cols-[1fr_460px]">
         <div className="space-y-4">
           <Card className="p-4">
             <div className="flex items-center gap-3">

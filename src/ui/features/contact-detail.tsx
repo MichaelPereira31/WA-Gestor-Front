@@ -21,7 +21,7 @@ import { useSettings } from '../hooks/data';
 
 type TabKey = 'notes' | 'tasks' | 'appointments' | 'orders' | 'messages' | 'inbound' | 'timeline';
 
-export function ContactDetail({ contactId, compact, onDeleted }: { contactId: string; compact?: boolean; onDeleted?: () => void }) {
+export function ContactDetail({ contactId, compact, onClose, onDeleted }: { contactId: string; compact?: boolean; onClose?: () => void; onDeleted?: () => void }) {
   const contact = useLiveQuery(() => db.contacts.get(contactId), [contactId]);
   const appSettings = useSettings();
   const [tab, setTab] = useState<TabKey>('notes');
@@ -51,7 +51,7 @@ export function ContactDetail({ contactId, compact, onDeleted }: { contactId: st
   return (
     <div className="flex h-full flex-col">
       {/* Header */}
-      <div className={cn('border-b border-border', compact ? 'p-3' : 'p-5')}>
+      <div className={cn('border-b border-border', compact ? 'p-3' : 'p-4 sm:p-5')}>
         <div className="flex items-start gap-3">
           <Avatar name={contact.name} src={contact.avatarUrl} size={compact ? 36 : 44} />
           <div className="min-w-0 flex-1">
@@ -61,14 +61,21 @@ export function ContactDetail({ contactId, compact, onDeleted }: { contactId: st
             </div>
             <a href={whatsappUrl(contact.phone)} onClick={(e) => { e.preventDefault(); messaging.send({ contact, text: '' }); }} className="text-xs text-muted hover:text-success">{formatPhone(contact.phone)}</a>
           </div>
-          <Menu trigger={<Button variant="ghost" size="icon-sm"><MoreHorizontal className="h-4 w-4" /></Button>} items={[
-            { label: 'Analisar com IA', icon: Sparkles, onClick: () => setAiOpen(true) },
-            { label: 'Editar contato', icon: Pencil, onClick: () => setEditing(true) },
-            { label: 'Registrar interação', icon: Activity, onClick: () => run(() => touchContact(contact.id), 'Interação registrada') },
-            { label: contact.consentStatus === 'opted_out' ? 'Remover opt-out' : 'Marcar “não contatar”', icon: ShieldOff, onClick: () => run(() => updateContact(contact.id, { consentStatus: contact.consentStatus === 'opted_out' ? 'unknown' : 'opted_out' }), 'Preferência de contato atualizada') },
-            { label: contact.blocked ? 'Desbloquear' : 'Bloquear contato', icon: Ban, onClick: () => run(() => updateContact(contact.id, { blocked: !contact.blocked }), contact.blocked ? 'Desbloqueado' : 'Bloqueado') },
-            { label: 'Excluir', icon: Trash2, danger: true, onClick: remove },
-          ]} />
+          <div className="flex shrink-0 items-center gap-0.5">
+            <Menu trigger={<Button variant="ghost" size="icon-sm"><MoreHorizontal className="h-4 w-4" /></Button>} items={[
+              { label: 'Analisar com IA', icon: Sparkles, onClick: () => setAiOpen(true) },
+              { label: 'Editar contato', icon: Pencil, onClick: () => setEditing(true) },
+              { label: 'Registrar interação', icon: Activity, onClick: () => run(() => touchContact(contact.id), 'Interação registrada') },
+              { label: contact.consentStatus === 'opted_out' ? 'Remover opt-out' : 'Marcar “não contatar”', icon: ShieldOff, onClick: () => run(() => updateContact(contact.id, { consentStatus: contact.consentStatus === 'opted_out' ? 'unknown' : 'opted_out' }), 'Preferência de contato atualizada') },
+              { label: contact.blocked ? 'Desbloquear' : 'Bloquear contato', icon: Ban, onClick: () => run(() => updateContact(contact.id, { blocked: !contact.blocked }), contact.blocked ? 'Desbloqueado' : 'Bloqueado') },
+              { label: 'Excluir', icon: Trash2, danger: true, onClick: remove },
+            ]} />
+            {onClose && (
+              <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Fechar ficha">
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -90,7 +97,7 @@ export function ContactDetail({ contactId, compact, onDeleted }: { contactId: st
         </div>
 
         {!compact && (
-          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
             <Info icon={Building2} label="Empresa" value={contact.company} />
             <Info icon={Mail} label="E-mail" value={contact.email} />
             <Info icon={TagIcon} label="Origem" value={contact.source} />

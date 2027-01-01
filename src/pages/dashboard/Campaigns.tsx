@@ -34,7 +34,7 @@ export function Campaigns() {
       <PageHeader title="Campanhas" subtitle="Envie uma mensagem personalizada para um grupo de contatos, com ritmo controlado">
         <Button size="sm" variant="primary" onClick={() => setOpen(true)}><Plus className="h-3.5 w-3.5" />Nova campanha</Button>
       </PageHeader>
-      <div className="space-y-3 px-6 py-4">
+      <div className="space-y-3 px-4 py-4 md:px-6">
         <CampaignRiskNotice />
         <p className="flex items-start gap-1.5 text-xs text-muted"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{settings.waApi.enabled

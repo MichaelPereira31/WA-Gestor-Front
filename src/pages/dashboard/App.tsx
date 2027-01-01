@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { LayoutDashboard, Users, ListTodo, CalendarDays, CalendarCheck, FileText, Tags, Settings, Search, Megaphone, Bot, Webhook, Sparkles, PanelLeftClose, PanelLeftOpen, Plus, Sun, Moon, FlaskConical, X, Smartphone, UsersRound, BadgeDollarSign, Package, ShoppingBag } from 'lucide-react';
+import { LayoutDashboard, Users, ListTodo, CalendarDays, CalendarCheck, FileText, Tags, Settings, Search, Megaphone, Bot, Webhook, Sparkles, PanelLeftClose, PanelLeftOpen, Plus, Sun, Moon, FlaskConical, X, Smartphone, UsersRound, BadgeDollarSign, Package, ShoppingBag, Menu as MenuIcon } from 'lucide-react';
 import { APP_NAME, db, ensureInitialData, removeDemoData, saveSettings, type SearchHit, type Settings as AppSettings } from '@/core';
 import { Button, Card, Drawer, Kbd, useFeedback } from '@/ui/components/ui';
 import { useApplyTheme, useHotkey, useSettings, isTyping } from '@/ui/hooks/data';
@@ -55,6 +55,7 @@ function Shell() {
   const route = useRoute();
   const { run } = useFeedback();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === '1');
+  const [mobileNav, setMobileNav] = useState(false);
   const [palette, setPalette] = useState(false);
   const [newContact, setNewContact] = useState(false);
   const [newTask, setNewTask] = useState(false);
@@ -66,6 +67,7 @@ function Shell() {
 
   useEffect(() => { ensureInitialData().finally(() => setReady(true)); }, []);
   useEffect(() => localStorage.setItem('sidebar', collapsed ? '1' : '0'), [collapsed]);
+  useEffect(() => { setMobileNav(false); }, [route.page]);
   useEffect(() => {
     const current = NAV.find((n) => n.page === route.page);
     if (current?.module && !settings.modules[current.module]) go('#/home');
@@ -103,10 +105,17 @@ function Shell() {
     { id: 'theme', label: settings.theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro', icon: settings.theme === 'dark' ? Sun : Moon, run: () => saveSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' }) },
   ];
 
+  const bottomPriority: Page[] = ['home', 'contacts', 'appointments', 'orders', 'tasks', 'catalog'];
+  const mobileQuickNav = bottomPriority
+    .map((p) => visibleNav.find((n) => n.page === p))
+    .filter((n): n is (typeof NAV)[number] => !!n)
+    .slice(0, 4);
+  const activeNav = visibleNav.find((n) => n.page === route.page);
+
   return (
     <div className="flex h-full overflow-hidden">
-      {/* Sidebar */}
-      <aside className={cn('flex h-full shrink-0 flex-col overflow-hidden border-r border-border bg-bg2 transition-[width] duration-200', collapsed ? 'w-[52px]' : 'w-[212px]')}>
+      {/* Sidebar desktop */}
+      <aside className={cn('hidden h-full shrink-0 flex-col overflow-hidden border-r border-border bg-bg2 transition-[width] duration-200 md:flex', collapsed ? 'w-[52px]' : 'w-[212px]')}>
         <div className="flex h-12 shrink-0 items-center gap-2 px-3">
           <img src="icons/icon48.png" className="h-6 w-6" alt="" />
           {!collapsed && <span className="text-sm font-semibold tracking-tight">{APP_NAME}</span>}
@@ -137,13 +146,79 @@ function Shell() {
         </div>
       </aside>
 
+      {/* Drawer lateral mobile */}
+      {mobileNav && (
+        <div className="fixed inset-0 z-50 flex md:hidden" onMouseDown={() => setMobileNav(false)}>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-[1px] animate-fade-in" />
+          <aside
+            className="relative z-10 flex h-full w-[272px] max-w-[85vw] flex-col overflow-hidden border-r border-border bg-bg2 shadow-2xl animate-fade-in"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+              <div className="flex items-center gap-2">
+                <img src="icons/icon48.png" className="h-6 w-6" alt="" />
+                <span className="text-sm font-semibold tracking-tight">{APP_NAME}</span>
+              </div>
+              <Button variant="ghost" size="icon-sm" onClick={() => setMobileNav(false)} aria-label="Fechar menu">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <button
+              onClick={() => { setMobileNav(false); setPalette(true); }}
+              className="mx-3 my-2 flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-bg px-2.5 text-xs text-muted hover:text-fg"
+            >
+              <Search className="h-3.5 w-3.5" /><span className="flex-1 text-left">Buscar no CRM…</span>
+            </button>
+            <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+              {visibleNav.map((n) => {
+                const active = route.page === n.page;
+                return (
+                  <a
+                    key={n.page}
+                    href={`#/${n.page}`}
+                    onClick={() => setMobileNav(false)}
+                    className={cn('focus-ring flex h-10 shrink-0 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors', active ? 'bg-card font-semibold text-fg' : 'text-muted hover:bg-card/60 hover:text-fg')}
+                  >
+                    <n.icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} />
+                    <span className="truncate">{n.label}</span>
+                  </a>
+                );
+              })}
+            </nav>
+            <div className="flex shrink-0 flex-col gap-1.5 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="px-1"><WaStatusPill /></div>
+              <UserMenu />
+              <Button variant="ghost" size="sm" className="justify-start" onClick={() => saveSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}>
+                {settings.theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {settings.theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
+              </Button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Main */}
       <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Barra superior mobile */}
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-bg2 px-3 md:hidden">
+          <Button variant="ghost" size="icon-sm" onClick={() => setMobileNav(true)} aria-label="Abrir menu">
+            <MenuIcon className="h-5 w-5" />
+          </Button>
+          <img src="icons/icon48.png" className="h-5 w-5 shrink-0" alt="" />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{activeNav?.label ?? APP_NAME}</span>
+          <Button variant="ghost" size="icon-sm" onClick={() => setPalette(true)} aria-label="Buscar">
+            <Search className="h-4 w-4" />
+          </Button>
+          <Button variant="primary" size="icon-sm" onClick={() => setNewContact(true)} aria-label="Novo contato">
+            <Plus className="h-4 w-4" />
+          </Button>
+        </header>
+
         {!!demoCount && !demoDismissed && (
-          <div className="flex shrink-0 items-center gap-2 border-b border-warn/20 bg-warn/[.06] px-5 py-2 text-xs">
-            <FlaskConical className="h-3.5 w-3.5 text-warn" />
-            <span className="text-fg/90">Você está vendo <b>{demoCount} contatos de demonstração</b> (marcados com <span className="rounded bg-warn/15 px-1 text-[9px] font-bold uppercase text-warn">demo</span>). Seus dados reais nunca são misturados com eles.</span>
-            <Button size="sm" variant="ghost" className="ml-auto text-warn" onClick={() => run(removeDemoData, 'Dados de demonstração removidos')}>Remover demo</Button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-warn/20 bg-warn/[.06] px-4 py-2 text-xs md:px-5">
+            <FlaskConical className="h-3.5 w-3.5 shrink-0 text-warn" />
+            <span className="min-w-0 flex-1 text-fg/90">Você está vendo <b>{demoCount} contatos de demonstração</b> (marcados com <span className="rounded bg-warn/15 px-1 text-[9px] font-bold uppercase text-warn">demo</span>). Seus dados reais nunca são misturados com eles.</span>
+            <Button size="sm" variant="ghost" className="text-warn" onClick={() => run(removeDemoData, 'Dados de demonstração removidos')}>Remover demo</Button>
             <Button size="icon-sm" variant="ghost" onClick={() => { sessionStorage.setItem('demoBanner', '0'); setDemoDismissed(true); }}><X className="h-3.5 w-3.5" /></Button>
           </div>
         )}
@@ -170,9 +245,34 @@ function Shell() {
             </>
           )}
         </div>
+
+        {/* Barra de navegação inferior mobile */}
+        <nav className="flex shrink-0 items-center justify-around border-t border-border bg-bg2 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden" aria-label="Navegação rápida">
+          {mobileQuickNav.map((n) => {
+            const active = route.page === n.page;
+            return (
+              <a
+                key={n.page}
+                href={`#/${n.page}`}
+                className={cn('flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-md py-1 text-[10px] font-medium', active ? 'text-primary' : 'text-muted')}
+              >
+                <n.icon className="h-4 w-4" />
+                <span className="max-w-full truncate px-1">{n.label}</span>
+              </a>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileNav(true)}
+            className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-muted"
+          >
+            <MenuIcon className="h-4 w-4" />
+            <span>Menu</span>
+          </button>
+        </nav>
       </main>
 
-      <Drawer open={!!drawerId} onClose={closeDrawer}>{drawerId && <ContactDetail contactId={drawerId} onDeleted={closeDrawer} />}</Drawer>
+      <Drawer open={!!drawerId} onClose={closeDrawer}>{drawerId && <ContactDetail contactId={drawerId} onClose={closeDrawer} onDeleted={closeDrawer} />}</Drawer>
       <CommandPalette open={palette} onClose={() => setPalette(false)} onSelect={onHit} actions={actions} />
       <ContactFormModal open={newContact} onClose={() => setNewContact(false)} onSaved={(c) => openContact(c.id)} />
       <TaskFormModal open={newTask} onClose={() => setNewTask(false)} />
@@ -183,12 +283,12 @@ function Shell() {
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
   return (
-    <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-bg/85 px-6 py-3.5 backdrop-blur">
-      <div className="min-w-0 flex-1">
-        <h1 className="text-[15px] font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg/85 px-4 py-3 backdrop-blur md:px-6 md:py-3.5">
+      <div className="min-w-[160px] flex-1">
+        <h1 className="truncate text-[15px] font-semibold tracking-tight">{title}</h1>
+        {subtitle && <p className="line-clamp-2 text-xs text-muted">{subtitle}</p>}
       </div>
-      {children}
+      {children && <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">{children}</div>}
     </div>
   );
 }
@@ -202,7 +302,7 @@ function WhatsAppPage() {
   return (
     <div>
       <PageHeader title="WhatsApp" subtitle="Conexão do WhatsApp da empresa usada para todos os envios" />
-      <div className="max-w-3xl space-y-3 px-6 py-4">
+      <div className="max-w-3xl space-y-3 px-4 py-4 md:px-6">
         <WhatsAppCard />
         {settings.modules.callRejection && <CallRejectionCard />}
         <Card className="flex flex-wrap items-center gap-3 p-4">

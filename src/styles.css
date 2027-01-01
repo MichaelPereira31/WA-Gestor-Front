@@ -9,7 +9,11 @@
   --bg: 11 13 16; --bg2: 18 22 28; --card: 23 28 35; --border: 38 45 54; --fg: 232 237 243; --muted: 139 152 169;
 }
 html, body, #root { height: 100%; }
-body { @apply bg-bg text-fg font-sans antialiased text-[13px]; }
+@supports (height: 100dvh) {
+  html, body, #root { height: 100dvh; }
+}
+body { @apply bg-bg text-fg font-sans antialiased text-[13px] overflow-x-hidden; }
+button, a { touch-action: manipulation; }
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--border)) transparent; }
 *::-webkit-scrollbar { width: 6px; height: 6px; }
 *::-webkit-scrollbar-track { background: transparent; }
@@ -19,3 +23,8 @@ body { @apply bg-bg text-fg font-sans antialiased text-[13px]; }
 input, textarea, select { color-scheme: dark; }
 :root:not(.dark) input, :root:not(.dark) textarea, :root:not(.dark) select { color-scheme: light; }
 .focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-0; }
+
+/* Em telas sensíveis ao toque (celular/tablet), ações que dependem de hover ficam visíveis */
+@media (hover: none) {
+  .group .group-hover\:opacity-100 { opacity: 1 !important; }
+}

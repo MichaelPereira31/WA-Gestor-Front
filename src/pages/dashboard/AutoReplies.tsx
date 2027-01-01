@@ -176,7 +176,7 @@ export function AutoReplies() {
         )}
         <Button size="sm" variant="primary" onClick={() => setEditing('new')} disabled={!rules}><Plus className="h-3.5 w-3.5" />Nova regra</Button>
       </PageHeader>
-      <div className="grid gap-4 px-6 py-4 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-4 px-4 py-4 md:px-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-3">
           {err && <Card className="flex items-center gap-2 border-danger/30 p-3 text-xs text-danger"><AlertTriangle className="h-4 w-4 shrink-0" />{err}</Card>}
           {wa && !connected && (
@@ -458,7 +458,7 @@ function SettingsCard({ settings, onSaved }: { settings: RSettings; onSaved: (s:
         {WEEKDAYS.map((label, d) => {
           const items = byDay(d);
           return (
-            <div key={d} className="flex items-start gap-2 text-xs">
+            <div key={d} className="flex flex-wrap items-start gap-2 text-xs sm:flex-nowrap">
               <label className="flex w-24 shrink-0 items-center gap-1.5 pt-1"><Checkbox checked={items.length > 0} onChange={(v) => toggleDay(d, v)} />{label}</label>
               <div className="flex-1 space-y-1">
                 {items.length === 0 && <p className="pt-1 text-muted">Fechado</p>}

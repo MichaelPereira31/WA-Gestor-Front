@@ -66,7 +66,7 @@ export function SettingsPage() {
   return (
     <div>
       <PageHeader title="Configurações" />
-      <div className="grid max-w-5xl gap-4 px-6 py-4 lg:grid-cols-2">
+      <div className="grid max-w-5xl gap-4 px-4 py-4 md:px-6 lg:grid-cols-2">
         {apiUser&&<Section icon={User} title="Conta de acesso à equipe" className="lg:col-span-2">
           <div className="grid gap-2 sm:grid-cols-2"><Field label="Nome"><Input value={accountName} maxLength={100} onChange={(e)=>setAccountName(e.target.value)}/></Field><Field label="E-mail"><Input type="email" value={accountEmail} maxLength={254} onChange={(e)=>setAccountEmail(e.target.value)}/></Field></div>
           <Button size="sm" onClick={()=>run(()=>waCall('updateUser',{id:apiUser.id,name:accountName.trim(),email:accountEmail.trim()}),'Dados da conta atualizados')}>Salvar dados da conta</Button>

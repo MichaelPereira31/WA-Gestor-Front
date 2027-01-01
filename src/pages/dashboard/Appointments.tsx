@@ -431,7 +431,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
       </PageHeader>
 
       {/* Abas principais do módulo */}
-      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-bg2/40 px-6">
+      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-bg2/40 px-4 md:px-6">
         {([
           ['agenda', 'Agenda', CalendarCheck],
           ['dashboard', 'Dashboard', BarChart3],
@@ -502,7 +502,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
 
       {tab === 'agenda' && (
         <>
-          <div className="shrink-0 space-y-2.5 border-b border-border/60 px-6 py-3">
+          <div className="shrink-0 space-y-2.5 border-b border-border/60 px-4 py-3 md:px-6">
             {err && (
               <Card className="flex items-center gap-2 border-danger/30 p-3 text-xs text-danger">
                 <AlertTriangle className="h-4 w-4 shrink-0" />{err}
@@ -517,7 +517,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
 
             {/* Linha 1: Visualização + Período + Navegação */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-md border border-border bg-bg2 p-0.5 text-xs">
+              <div className="flex max-w-full overflow-x-auto rounded-md border border-border bg-bg2 p-0.5 text-xs">
                 {([
                   ['day', 'Dia', Calendar],
                   ['week', 'Semana', CalendarRange],
@@ -528,7 +528,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
                   <button
                     key={k}
                     onClick={() => selectView(k)}
-                    className={cn('inline-flex items-center gap-1 rounded px-2 py-1', view === k ? 'bg-card font-medium text-fg' : 'text-muted hover:text-fg')}
+                    className={cn('inline-flex shrink-0 items-center gap-1 rounded px-2 py-1', view === k ? 'bg-card font-medium text-fg' : 'text-muted hover:text-fg')}
                   >
                     <Icon className="h-3.5 w-3.5" />{l}
                   </button>
@@ -575,7 +575,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
                 </div>
               )}
 
-              <div className="relative ml-auto min-w-[200px] w-56">
+              <div className="relative w-full sm:ml-auto sm:w-56">
                 <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-muted" />
                 <Input className="pl-8" placeholder="Buscar cliente, serviço…" value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
@@ -584,23 +584,23 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
             {/* Linha 2: Filtros por Serviço, Profissional, Status e Lembrete */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {bookingServices.length > 0 && (
-                <Select className="h-7 w-auto min-w-[140px] text-xs" value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
+                <Select className="h-7 flex-1 min-w-[130px] text-xs sm:w-auto sm:flex-none" value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
                   <option value="">Todos os serviços</option>
                   {bookingServices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </Select>
               )}
               {professionals.length > 0 && (
-                <Select className="h-7 w-auto min-w-[150px] text-xs" value={profFilter} onChange={(e) => setProfFilter(e.target.value)}>
+                <Select className="h-7 flex-1 min-w-[130px] text-xs sm:w-auto sm:flex-none" value={profFilter} onChange={(e) => setProfFilter(e.target.value)}>
                   <option value="">Todos profissionais</option>
                   {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </Select>
               )}
-              <Select className="h-7 w-auto min-w-[140px] text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as RAppointmentStatus | '')}>
+              <Select className="h-7 flex-1 min-w-[130px] text-xs sm:w-auto sm:flex-none" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as RAppointmentStatus | '')}>
                 <option value="">Todos os status</option>
                 {COLUMNS.map((c) => <option key={c.status} value={c.status}>{c.label}</option>)}
               </Select>
 
-              <div className="ml-auto flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
                 <span className="mr-1 text-[11px] text-muted">Lembrete:</span>
                 {([
                   ['all', 'Todos', stats.total],
@@ -646,7 +646,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
               />
             </div>
           ) : view === 'kanban' ? (
-            <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-6 py-4">
+            <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-4 md:px-6">
               {COLUMNS.map((col) => {
                 const colItems = grouped.get(col.status) ?? [];
                 const isOver = overCol === col.status;
@@ -693,7 +693,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
                     key={col.status}
                     {...dropProps}
                     className={cn(
-                      'flex min-h-0 w-[285px] shrink-0 flex-col rounded-xl border bg-bg2/60 transition-colors',
+                      'flex min-h-0 w-[84vw] max-w-[285px] shrink-0 flex-col rounded-xl border bg-bg2/60 transition-colors sm:w-[285px]',
                       isOver ? 'border-primary/60 bg-primary/[.05]' : 'border-border',
                     )}
                   >
@@ -746,7 +746,7 @@ export function Appointments({ params }: { params?: URLSearchParams }) {
               })}
             </div>
           ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
               <div className="max-w-5xl space-y-2">
                 {filtered.length === 0 ? (
                   <Empty

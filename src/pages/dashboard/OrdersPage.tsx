@@ -143,20 +143,20 @@ export function OrdersPage() {
         <Button size="sm" variant="primary" onClick={() => setNewOrderOpen(true)}><Plus className="h-3.5 w-3.5" />Novo pedido</Button>
       </PageHeader>
 
-      <div className="border-b border-border bg-bg2/40 px-6">
+      <div className="overflow-x-auto border-b border-border bg-bg2/40 px-4 md:px-6">
         <div className="flex gap-2">
           <button type="button" onClick={() => setTab('orders')}
-            className={cn('flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'orders' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}>
+            className={cn('flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'orders' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}>
             <ShoppingBag className="h-3.5 w-3.5" />Pedidos ({total})
           </button>
           <button type="button" onClick={() => setTab('dashboard')}
-            className={cn('flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'dashboard' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}>
+            className={cn('flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors', tab === 'dashboard' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg')}>
             <BarChart3 className="h-3.5 w-3.5" />Dashboard & Conversão
           </button>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl space-y-4 px-6 py-4">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 md:px-6">
         {tab === 'orders' ? (
           <>
             <Card className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -221,7 +221,7 @@ export function OrdersPage() {
                         <Badge tone={st.tone}>{st.label}</Badge>
                         <Badge tone={pay.tone}>{pay.label}</Badge>
                       </div>
-                      <div className="w-24 text-right font-semibold text-fg">{o.total_label}</div>
+                      <div className="ml-auto text-right font-semibold text-fg sm:ml-0 sm:w-24">{o.total_label}</div>
                     </button>
                   );
                 })}
@@ -235,7 +235,7 @@ export function OrdersPage() {
               {([['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['all', 'Todo período']] as const).map(([v, l]) => (
                 <Button key={v} size="sm" variant={dashPeriod === v ? 'primary' : 'outline'} onClick={() => setDashPeriod(v)}>{l}</Button>
               ))}
-              <Select value={dashCatalog} onChange={(e) => setDashCatalog(e.target.value)} className="ml-auto w-56">
+              <Select value={dashCatalog} onChange={(e) => setDashCatalog(e.target.value)} className="w-full sm:ml-auto sm:w-56">
                 <option value="">Todos os catálogos</option>
                 {catalogs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>

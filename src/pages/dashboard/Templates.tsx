@@ -37,7 +37,7 @@ export function Templates({ params }: { params: URLSearchParams }) {
       <PageHeader title="Templates de mensagens" subtitle={`${templates.length} templates · no WhatsApp Web, digite “/” na caixa de mensagem para usar`}>
         <Button size="sm" variant="primary" onClick={() => setEditing('new')}><Plus className="h-3.5 w-3.5" />Novo template</Button>
       </PageHeader>
-      <div className="space-y-4 px-6 py-4">
+      <div className="space-y-4 px-4 py-4 md:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-64"><Search className="absolute left-2.5 top-2 h-4 w-4 text-muted" /><Input className="pl-8" placeholder="Buscar templates" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="flex flex-wrap gap-1">
@@ -76,7 +76,7 @@ export function Templates({ params }: { params: URLSearchParams }) {
           </div>
         )}
       </div>
-      <div className="px-6 pb-8"><QuickReplies /></div>
+      <div className="px-4 pb-8 md:px-6"><QuickReplies /></div>
       <TemplateEditor open={!!editing} template={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} />
     </div>
   );

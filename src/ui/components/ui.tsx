@@ -195,19 +195,19 @@ export function Modal({
   useEsc(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-[2px] animate-fade-in" onMouseDown={onClose}>
-      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-bg2 shadow-2xl animate-pop-in" style={{ maxWidth: width }} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal>
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold">{title}</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/60 p-2 backdrop-blur-[2px] animate-fade-in sm:p-4" onMouseDown={onClose}>
+      <div className="flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-xl border border-border bg-bg2 shadow-2xl animate-pop-in sm:max-h-[90vh]" style={{ maxWidth: width }} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-3.5 py-3 sm:px-4">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold leading-snug">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
           </div>
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Fechar">
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-4">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-3.5 py-3 sm:px-4">{footer}</div>}
       </div>
     </div>
   );
@@ -307,9 +307,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ toast, confirm, run }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex flex-col gap-2">
+      <div className="pointer-events-none fixed inset-x-3 bottom-16 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4">
         {toasts.map((t) => (
-          <div key={t.id} className="pointer-events-auto flex min-w-[240px] max-w-sm items-center gap-2.5 rounded-lg border border-border bg-bg2 px-3 py-2.5 shadow-xl animate-pop-in">
+          <div key={t.id} className="pointer-events-auto flex w-full items-center gap-2.5 rounded-lg border border-border bg-bg2 px-3 py-2.5 shadow-xl animate-pop-in sm:min-w-[240px] sm:max-w-sm">
             {t.kind === 'success' ? <Check className="h-4 w-4 text-success" /> : t.kind === 'error' ? <AlertTriangle className="h-4 w-4 text-danger" /> : <Info className="h-4 w-4 text-primary" />}
             <span className="flex-1 text-[13px]">{t.text}</span>
             {t.action && (

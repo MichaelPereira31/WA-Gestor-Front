@@ -72,7 +72,7 @@ export function BookingCalendarView({
       .filter((a) => toDateKey(new Date(a.starts_at)) === dayKey)
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     return (
-      <div className="grid gap-4 px-6 py-4 lg:grid-cols-[1fr_290px]">
+      <div className="grid gap-4 px-4 py-4 md:px-6 lg:grid-cols-[1fr_290px]">
         <Card className="p-4">
           <SectionTitle>Compromissos de {anchor.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })} ({dayItems.length})</SectionTitle>
           {dayItems.length === 0 ? (
@@ -142,14 +142,14 @@ export function BookingCalendarView({
     const days = Array.from({ length: 7 }, (_, i) => new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + i));
     const todayKey = toDateKey(new Date());
     return (
-      <div className="grid gap-2 px-6 py-4 md:grid-cols-7">
+      <div className="grid gap-2 px-4 py-4 sm:grid-cols-2 md:grid-cols-7 md:px-6">
         {days.map((d) => {
           const key = toDateKey(d);
           const dayItems = items
             .filter((a) => toDateKey(new Date(a.starts_at)) === key)
             .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
           return (
-            <div key={key} className={cn('flex min-h-[260px] flex-col rounded-xl border bg-bg2/60 p-2', key === todayKey ? 'border-primary/60' : 'border-border')}>
+            <div key={key} className={cn('flex min-h-[110px] flex-col rounded-xl border bg-bg2/60 p-2 md:min-h-[260px]', key === todayKey ? 'border-primary/60' : 'border-border')}>
               <div className="mb-2 flex items-center justify-between border-b border-border pb-1.5 text-xs">
                 <span className="font-semibold capitalize">{d.toLocaleDateString('pt-BR', { weekday: 'short' })}</span>
                 <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-bold', key === todayKey ? 'bg-primary text-white' : 'text-muted')}>{d.getDate()}</span>
@@ -188,17 +188,17 @@ export function BookingCalendarView({
   const cells: (Date | null)[] = [...Array(firstDow).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1))];
 
   return (
-    <div className="px-6 py-4">
-      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-muted">
+    <div className="px-3 py-4 md:px-6">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted sm:gap-1.5">
         {WEEKDAYS.map((w) => <div key={w} className="py-1">{w.slice(0, 3)}</div>)}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1.5">
+      <div className="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
         {cells.map((d, idx) => {
-          if (!d) return <div key={`e-${idx}`} className="min-h-[96px] rounded-lg border border-border/30 bg-bg2/20" />;
+          if (!d) return <div key={`e-${idx}`} className="min-h-[68px] rounded-lg border border-border/30 bg-bg2/20 sm:min-h-[96px]" />;
           const key = toDateKey(d);
           const dayItems = items.filter((a) => toDateKey(new Date(a.starts_at)) === key);
           return (
-            <div key={key} className={cn('min-h-[96px] rounded-lg border bg-bg2/60 p-1.5', key === todayKey ? 'border-primary/60' : 'border-border')}>
+            <div key={key} className={cn('min-h-[68px] rounded-lg border bg-bg2/60 p-1 sm:min-h-[96px] sm:p-1.5', key === todayKey ? 'border-primary/60' : 'border-border')}>
               <div className="mb-1 flex items-center justify-between text-[11px]">
                 <span className={cn('font-bold', key === todayKey ? 'text-primary' : 'text-muted')}>{d.getDate()}</span>
                 {dayItems.length > 0 && <span className="text-[10px] text-muted">{dayItems.length}</span>}
@@ -423,7 +423,7 @@ export function BookingDashboardPanel() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-6 py-4">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1">
           {([['7d', '7 dias'], ['30d', '30 dias'], ['90d', '90 dias'], ['all', 'Todo período']] as const).map(([k, l]) => (
@@ -517,7 +517,7 @@ export function BookingServicesPanel({
   }, active ? 'Serviço ativado' : 'Serviço desativado');
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-6 py-4">
+    <div className="mx-auto max-w-5xl space-y-4 px-4 py-4 md:px-6">
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted">Cadastre os serviços com duração, tempo de preparação após o atendimento e cor na agenda.</p>
         {canEdit && <Button size="sm" variant="primary" onClick={() => setEditing('new')}><Plus className="h-3.5 w-3.5" />Novo serviço</Button>}
@@ -754,7 +754,7 @@ function ServiceEditorModal({
           </div>
 
           {totalPhotos > 0 && (
-            <div className="grid grid-cols-4 gap-2 pt-1">
+            <div className="grid grid-cols-3 gap-2 pt-1 sm:grid-cols-4">
               {images.map((img, idx) => (
                 <div key={img.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-bg">
                   <img src={mediaUrl(img.url)} alt={img.alt_text || name} className="h-full w-full object-cover" />
@@ -849,7 +849,7 @@ export function BookingAvailabilityPanel({
   const removeBlock = (id: string) => run(async () => { await api('deleteBookingBlock', { id }); onChanged(); }, 'Bloqueio removido');
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-6 py-4">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 md:px-6">
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Link Público & Regras Gerais */}
         <Card className="space-y-3 p-4">
@@ -1003,7 +1003,7 @@ function WeeklyHoursEditor({ hours, disabled, onChange }: { hours: RBusinessHour
       {WEEKDAYS.map((label, d) => {
         const items = byDay(d);
         return (
-          <div key={d} className="flex items-start gap-2 text-xs">
+          <div key={d} className="flex flex-wrap items-start gap-2 text-xs sm:flex-nowrap">
             <label className="flex w-24 shrink-0 items-center gap-1.5 pt-1">
               <Checkbox checked={items.length > 0} onChange={(v) => !disabled && toggleDay(d, v)} />
               {label}
@@ -1188,7 +1188,7 @@ export function BookingMessagesPanel({
   }, active ? 'Lembrete ativado' : 'Lembrete desativado');
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-6 py-4">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 md:px-6">
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3 p-4">
           <SectionTitle action={<Switch checked={form.confirmation_enabled} onChange={(v) => setForm({ ...form, confirmation_enabled: v })} />}>

@@ -18,7 +18,7 @@ export function TagsPage() {
   return (
     <div>
       <PageHeader title="Tags e categorias" subtitle="Organize contatos com tags coloridas. Um contato pode ter várias." />
-      <div className="max-w-2xl space-y-4 px-6 py-4">
+      <div className="max-w-2xl space-y-4 px-4 py-4 md:px-6">
         <Card className="flex flex-wrap items-center gap-2 p-3">
           <Input className="w-56" placeholder="Nova tag (ex.: Cliente VIP)" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
           <ColorPick value={color} onChange={setColor} />
