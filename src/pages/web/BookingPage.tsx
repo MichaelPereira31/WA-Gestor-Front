@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarCheck, Clock, User, CheckCircle2, AlertCircle, Loader2, ChevronLeft, ChevronRight, Phone, Sparkles,
+  CalendarCheck, Clock, User, CheckCircle2, AlertCircle, Loader2, ChevronLeft, ChevronRight, Phone, Sparkles, Images, X,
 } from 'lucide-react';
-import type { RAppointment, RAvailableSlot, RBookingProfessional, RBookingService, RPublicBookingInfo } from '@/core';
+import { mediaUrl, type RAppointment, type RAvailableSlot, type RBookingProfessional, type RBookingService, type RPublicBookingInfo } from '@/core';
 import { publicBookingApi, PublicBookingError } from '@/web/public-booking-api';
 
 const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -51,6 +51,7 @@ export function BookingPage({ slug }: { slug: string }) {
   const [submitErr, setSubmitErr] = useState('');
   const [confirmed, setConfirmed] = useState<RAppointment | null>(null);
   const [idemKey, setIdemKey] = useState(newIdemKey);
+  const [gallery, setGallery] = useState<{ service: RBookingService; index: number } | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.remove('dark');
@@ -250,31 +251,72 @@ export function BookingPage({ slug }: { slug: string }) {
           {info.services.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">Nenhum serviço disponível para agendamento no momento.</p>
           ) : (
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {info.services.map((svc) => {
                 const active = selectedService?.id === svc.id;
+                const imgs = svc.images ?? [];
+                const cover = imgs[0];
                 return (
-                  <button
+                  <div
                     key={svc.id}
-                    type="button"
                     onClick={() => setSelectedService(svc)}
-                    className={`flex flex-col rounded-xl border p-3.5 text-left transition ${
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedService(svc); } }}
+                    className={`flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition ${
                       active ? 'border-2 bg-emerald-50/50 shadow-sm' : 'border-slate-200 hover:border-slate-300'
                     }`}
                     style={active ? { borderColor: accent } : undefined}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="flex items-center gap-2 font-semibold text-slate-900">
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: svc.color }} />
-                        {svc.name}
-                      </span>
-                      {svc.price_label && <span className="shrink-0 text-sm font-bold text-emerald-700">{svc.price_label}</span>}
+                    {cover && (
+                      <div className="relative h-36 w-full overflow-hidden bg-slate-100">
+                        <img
+                          src={mediaUrl(cover.url)}
+                          alt={cover.alt_text || svc.name}
+                          className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                          loading="lazy"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setGallery({ service: svc, index: 0 }); }}
+                          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur hover:bg-black/85"
+                        >
+                          <Images className="h-3 w-3" />
+                          {imgs.length > 1 ? `${imgs.length} fotos` : 'Ampliar'}
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="flex items-center gap-2 font-semibold text-slate-900">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: svc.color }} />
+                          {svc.name}
+                        </span>
+                        {svc.price_label && <span className="shrink-0 text-sm font-bold text-emerald-700">{svc.price_label}</span>}
+                      </div>
+                      {svc.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{svc.description}</p>}
+                      <div className="mt-auto flex items-center justify-between pt-2.5">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
+                          <Clock className="h-3.5 w-3.5" /> {svc.duration_minutes} minutos
+                        </span>
+                        {imgs.length > 1 && (
+                          <div className="flex items-center gap-1">
+                            {imgs.slice(0, 4).map((im, idx) => (
+                              <button
+                                key={im.id}
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setGallery({ service: svc, index: idx }); }}
+                                className="h-6 w-6 overflow-hidden rounded border border-slate-200 hover:border-slate-400"
+                                title="Ver foto"
+                              >
+                                <img src={mediaUrl(im.url)} alt="" className="h-full w-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    {svc.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{svc.description}</p>}
-                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-600">
-                      <Clock className="h-3.5 w-3.5" /> {svc.duration_minutes} minutos
-                    </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -469,9 +511,18 @@ export function BookingPage({ slug }: { slug: string }) {
             )}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
-              <div>
-                <p className="font-bold text-slate-900">{selectedService.name} · {selectedSlot.label}</p>
-                <p>{new Date(`${selectedDate}T12:00:00`).toLocaleDateString('pt-BR')} · {selectedService.duration_minutes} min{selectedService.price_label ? ` · ${selectedService.price_label}` : ''}</p>
+              <div className="flex items-center gap-3">
+                {selectedService.images?.[0] && (
+                  <img
+                    src={mediaUrl(selectedService.images[0].url)}
+                    alt={selectedService.name}
+                    className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
+                  />
+                )}
+                <div>
+                  <p className="font-bold text-slate-900">{selectedService.name} · {selectedSlot.label}</p>
+                  <p>{new Date(`${selectedDate}T12:00:00`).toLocaleDateString('pt-BR')} · {selectedService.duration_minutes} min{selectedService.price_label ? ` · ${selectedService.price_label}` : ''}</p>
+                </div>
               </div>
               <button
                 type="submit"
@@ -486,6 +537,89 @@ export function BookingPage({ slug }: { slug: string }) {
           </form>
         )}
       </main>
+
+      {/* Galeria de fotos do serviço */}
+      {gallery && gallery.service.images && gallery.service.images.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setGallery(null)}
+        >
+          <div
+            className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900">{gallery.service.name}</p>
+                <p className="text-xs text-slate-500">
+                  Foto {gallery.index + 1} de {gallery.service.images.length}
+                  {gallery.service.price_label ? ` · ${gallery.service.price_label}` : ''} · {gallery.service.duration_minutes} min
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGallery(null)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="relative flex items-center justify-center bg-slate-950">
+              <img
+                src={mediaUrl(gallery.service.images[gallery.index].url)}
+                alt={gallery.service.images[gallery.index].alt_text || gallery.service.name}
+                className="max-h-[60vh] w-full object-contain"
+              />
+              {gallery.service.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setGallery((g) => g ? { ...g, index: (g.index - 1 + g.service.images!.length) % g.service.images!.length } : null)}
+                    className="absolute left-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGallery((g) => g ? { ...g, index: (g.index + 1) % g.service.images!.length } : null)}
+                    className="absolute right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {gallery.service.description && (
+              <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-600">{gallery.service.description}</p>
+            )}
+
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+              <div className="flex gap-1.5 overflow-x-auto">
+                {gallery.service.images.map((im, idx) => (
+                  <button
+                    key={im.id}
+                    type="button"
+                    onClick={() => setGallery((g) => g ? { ...g, index: idx } : null)}
+                    className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 ${idx === gallery.index ? 'border-emerald-600' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                  >
+                    <img src={mediaUrl(im.url)} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => { setSelectedService(gallery.service); setGallery(null); }}
+                className="shrink-0 rounded-xl px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                style={{ backgroundColor: accent }}
+              >
+                Selecionar serviço
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -60,7 +60,7 @@ const DATA_ALLOWED: WaDataAction[] = [
   'listDigitalCatalogs', 'getDigitalCatalog', 'createDigitalCatalog', 'updateDigitalCatalog', 'deleteDigitalCatalog', 'uploadCatalogCover', 'publishDigitalCatalog', 'setDigitalCatalogItems',
   'listOrders', 'getOrder', 'createOrder', 'updateOrderStatus', 'updateOrderPayment', 'assignOrderOperator', 'updateOrderDelivery', 'downloadOrderPDF', 'orderDashboard',
   'listAppointments', 'getAppointment', 'createAppointment', 'updateAppointment', 'updateAppointmentStatus', 'cancelAppointment', 'sendAppointmentReminderNow', 'retryAppointmentNotification', 'deleteAppointment', 'appointmentSlots', 'appointmentDashboard',
-  'getBookingSettings', 'updateBookingSettings', 'listBookingServices', 'createBookingService', 'updateBookingService', 'deleteBookingService',
+  'getBookingSettings', 'updateBookingSettings', 'listBookingServices', 'createBookingService', 'updateBookingService', 'deleteBookingService', 'uploadBookingServiceImage', 'deleteBookingServiceImage',
   'listBookingProfessionals', 'createBookingProfessional', 'updateBookingProfessional', 'deleteBookingProfessional',
   'listBookingBlocks', 'createBookingBlock', 'deleteBookingBlock',
   'listBookingReminders', 'createBookingReminder', 'updateBookingReminder', 'deleteBookingReminder',

@@ -261,6 +261,13 @@ export interface RAppointment {
   created_at: string;
   updated_at: string;
 }
+export interface RBookingServiceImage {
+  id: string;
+  url: string;
+  alt_text: string;
+  position: number;
+  created_at: string;
+}
 export interface RBookingService {
   id: string;
   name: string;
@@ -272,6 +279,7 @@ export interface RBookingService {
   color: string;
   active: boolean;
   position: number;
+  images?: RBookingServiceImage[];
   created_at: string;
   updated_at: string;
 }
@@ -807,6 +815,12 @@ export const waData = {
   createBookingService: (p: RBookingServiceInput) => call<RBookingService>('/booking/services', { method: 'POST', body: p }),
   updateBookingService: (p: RBookingServiceInput & { id: string }) => call<RBookingService>(`/booking/services/${id(p.id)}`, { method: 'PUT', body: p }),
   deleteBookingService: (p: { id: string }) => call<void>(`/booking/services/${id(p.id)}`, { method: 'DELETE' }),
+  uploadBookingServiceImage: async (p: { service_id: string; data_url: string; filename?: string; alt_text?: string }) => {
+    const fd = await dataUrlToFormData(p.data_url, p.filename ?? 'service.jpg', p.alt_text ? { alt_text: p.alt_text } : undefined);
+    return call<RBookingServiceImage>(`/booking/services/${id(p.service_id)}/images`, { method: 'POST', formData: fd, timeoutMs: 45_000 });
+  },
+  deleteBookingServiceImage: (p: { service_id: string; image_id: string }) =>
+    call<void>(`/booking/services/${id(p.service_id)}/images/${id(p.image_id)}`, { method: 'DELETE' }),
   listBookingProfessionals: () => call<RBookingProfessional[]>('/booking/professionals'),
   createBookingProfessional: (p: RBookingProfessionalInput) => call<RBookingProfessional>('/booking/professionals', { method: 'POST', body: p }),
   updateBookingProfessional: (p: RBookingProfessionalInput & { id: string }) => call<RBookingProfessional>(`/booking/professionals/${id(p.id)}`, { method: 'PUT', body: p }),

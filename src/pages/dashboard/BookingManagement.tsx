@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  BarChart3, Calendar, CalendarCheck, CalendarOff, CheckCircle2, Clock, Copy, ExternalLink,
-  Loader2, MessageCircle, Bell, Pencil, Plus, RefreshCw, RotateCw, Trash2, XCircle, AlertTriangle, Play,
+  BarChart3, Calendar, CalendarCheck, CalendarOff, CheckCircle2, Clock, Copy, ExternalLink, ImagePlus,
+  Loader2, MessageCircle, Bell, Pencil, Plus, RefreshCw, RotateCw, Trash2, X, XCircle, AlertTriangle, Play,
 } from 'lucide-react';
 import {
-  fmtDateTime, formatPhone,
+  fmtDateTime, formatPhone, mediaUrl,
   type RAppointment, type RAppointmentDashboard, type RAppointmentStatus, type RAvailableSlot,
-  type RBookingBlock, type RBookingProfessional, type RBookingReminderRule, type RBookingService,
+  type RBookingBlock, type RBookingProfessional, type RBookingReminderRule, type RBookingService, type RBookingServiceImage,
   type RBookingSettings, type RBusinessHour, type RTemplate,
 } from '@/core';
 import { openBookingUrl, publicBookingUrl } from '@/config';
@@ -532,29 +532,45 @@ export function BookingServicesPanel({
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {services.map((s) => (
-            <Card key={s.id} className={cn('p-4', !s.active && 'opacity-65')}>
-              <div className="flex items-start gap-3">
-                <span className="mt-1 h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[13px] font-semibold">{s.name}</p>
-                    {s.price_label && <Badge tone="green">{s.price_label}</Badge>}
-                    <Badge tone="neutral">{s.duration_minutes} min</Badge>
-                    {s.buffer_minutes > 0 && <Badge tone="amber">+{s.buffer_minutes} min prep.</Badge>}
+          {services.map((s) => {
+            const imgs = s.images ?? [];
+            const thumb = imgs[0];
+            return (
+              <Card key={s.id} className={cn('p-4', !s.active && 'opacity-65')}>
+                <div className="flex items-start gap-3">
+                  {thumb ? (
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-bg2">
+                      <img src={mediaUrl(thumb.url)} alt={thumb.alt_text || s.name} className="h-full w-full object-cover" />
+                      {imgs.length > 1 && (
+                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 text-[10px] font-semibold text-white">
+                          +{imgs.length - 1}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="mt-1 h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {thumb && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />}
+                      <p className="text-[13px] font-semibold">{s.name}</p>
+                      {s.price_label && <Badge tone="green">{s.price_label}</Badge>}
+                      <Badge tone="neutral">{s.duration_minutes} min</Badge>
+                      {s.buffer_minutes > 0 && <Badge tone="amber">+{s.buffer_minutes} min prep.</Badge>}
+                    </div>
+                    {s.description && <p className="mt-1 text-xs text-muted">{s.description}</p>}
                   </div>
-                  {s.description && <p className="mt-1 text-xs text-muted">{s.description}</p>}
+                  {canEdit && (
+                    <div className="flex items-center gap-1">
+                      <Switch checked={s.active} onChange={(v) => toggleActive(s, v)} />
+                      <Button size="icon-sm" variant="ghost" onClick={() => setEditing(s)}><Pencil className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon-sm" variant="ghost" onClick={() => remove(s)}><Trash2 className="h-3.5 w-3.5 text-danger" /></Button>
+                    </div>
+                  )}
                 </div>
-                {canEdit && (
-                  <div className="flex items-center gap-1">
-                    <Switch checked={s.active} onChange={(v) => toggleActive(s, v)} />
-                    <Button size="icon-sm" variant="ghost" onClick={() => setEditing(s)}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button size="icon-sm" variant="ghost" onClick={() => remove(s)}><Trash2 className="h-3.5 w-3.5 text-danger" /></Button>
-                  </div>
-                )}
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -563,14 +579,33 @@ export function BookingServicesPanel({
           initial={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(undefined)}
           onSaved={() => { setEditing(undefined); onChanged(); }}
+          onImagesChanged={onChanged}
         />
       )}
     </div>
   );
 }
 
-function ServiceEditorModal({ initial, onClose, onSaved }: { initial?: RBookingService; onClose: () => void; onSaved: () => void }) {
-  const { run } = useFeedback();
+const fileToDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Falha ao ler imagem'));
+    reader.readAsDataURL(file);
+  });
+
+function ServiceEditorModal({
+  initial,
+  onClose,
+  onSaved,
+  onImagesChanged,
+}: {
+  initial?: RBookingService;
+  onClose: () => void;
+  onSaved: () => void;
+  onImagesChanged: () => void;
+}) {
+  const { run, toast } = useFeedback();
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [duration, setDuration] = useState(String(initial?.duration_minutes ?? 30));
@@ -579,24 +614,101 @@ function ServiceEditorModal({ initial, onClose, onSaved }: { initial?: RBookingS
   const [color, setColor] = useState(initial?.color ?? '#3B82F6');
   const [active, setActive] = useState(initial?.active ?? true);
 
+  const [images, setImages] = useState<RBookingServiceImage[]>(initial?.images ?? []);
+  const [pendingFiles, setPendingFiles] = useState<{ dataUrl: string; filename: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const totalPhotos = images.length + pendingFiles.length;
   const parsedPrice = parsePriceBRL(price);
-  const save = () => run(async () => {
-    const payload = {
-      name: name.trim(),
-      description: description.trim(),
-      duration_minutes: Math.max(5, Math.min(1440, Number(duration) || 30)),
-      buffer_minutes: Math.max(0, Math.min(480, Number(buffer) || 0)),
-      price_cents: parsedPrice ?? null,
-      color,
-      active,
-    };
-    if (initial) await api('updateBookingService', { ...payload, id: initial.id });
-    else await api('createBookingService', payload);
-    onSaved();
-  }, initial ? 'Serviço atualizado' : 'Serviço criado');
+
+  const handlePickFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const remaining = Math.max(0, 8 - totalPhotos);
+    if (remaining === 0) {
+      toast('Limite de 8 fotos por serviço atingido.', 'error');
+      return;
+    }
+    const chosen = Array.from(files).slice(0, remaining);
+    for (const f of chosen) {
+      if (f.size > 5 * 1024 * 1024) {
+        toast(`"${f.name}" excede o limite de 5 MB.`, 'error');
+        return;
+      }
+    }
+
+    if (initial) {
+      setUploading(true);
+      try {
+        await run(async () => {
+          const added: RBookingServiceImage[] = [];
+          for (const f of chosen) {
+            const data_url = await fileToDataUrl(f);
+            const img = await api<RBookingServiceImage>('uploadBookingServiceImage', {
+              service_id: initial.id,
+              data_url,
+              filename: f.name,
+            });
+            added.push(img);
+          }
+          setImages((cur) => [...cur, ...added]);
+          onImagesChanged();
+        }, chosen.length > 1 ? `${chosen.length} fotos adicionadas` : 'Foto adicionada');
+      } finally {
+        setUploading(false);
+      }
+    } else {
+      const queued: { dataUrl: string; filename: string }[] = [];
+      for (const f of chosen) {
+        queued.push({ dataUrl: await fileToDataUrl(f), filename: f.name });
+      }
+      setPendingFiles((cur) => [...cur, ...queued]);
+    }
+  };
+
+  const removeSavedImage = (img: RBookingServiceImage) => {
+    if (!initial) return;
+    void run(async () => {
+      await api('deleteBookingServiceImage', { service_id: initial.id, image_id: img.id });
+      setImages((cur) => cur.filter((x) => x.id !== img.id));
+      onImagesChanged();
+    }, 'Foto removida');
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await run(async () => {
+        const payload = {
+          name: name.trim(),
+          description: description.trim(),
+          duration_minutes: Math.max(5, Math.min(1440, Number(duration) || 30)),
+          buffer_minutes: Math.max(0, Math.min(480, Number(buffer) || 0)),
+          price_cents: parsedPrice ?? null,
+          color,
+          active,
+        };
+        if (initial) {
+          await api('updateBookingService', { ...payload, id: initial.id });
+        } else {
+          const created = await api<RBookingService>('createBookingService', payload);
+          for (const pf of pendingFiles) {
+            await api<RBookingServiceImage>('uploadBookingServiceImage', {
+              service_id: created.id,
+              data_url: pf.dataUrl,
+              filename: pf.filename,
+            });
+          }
+        }
+        onSaved();
+      }, initial ? 'Serviço atualizado' : 'Serviço criado');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <Modal open onClose={onClose} title={initial ? 'Editar serviço' : 'Novo serviço de agendamento'} width={540}>
+    <Modal open onClose={onClose} title={initial ? 'Editar serviço' : 'Novo serviço de agendamento'} width={580}>
       <div className="space-y-3">
         <Field label="Nome do serviço *"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Corte + barba" autoFocus /></Field>
         <Field label="Descrição"><Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Detalhes exibidos para o cliente no link de agendamento…" /></Field>
@@ -617,9 +729,71 @@ function ServiceEditorModal({ initial, onClose, onSaved }: { initial?: RBookingS
             <Switch checked={active} onChange={setActive} />
           </div>
         </div>
+
+        {/* Fotos do serviço */}
+        <div className="space-y-2 rounded-lg border border-border bg-bg2/40 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold">Fotos do serviço ({totalPhotos}/8)</p>
+              <p className="text-[11px] text-muted">Exibidas no link público para o cliente entender melhor o serviço antes de agendar.</p>
+            </div>
+            <label className={cn(
+              'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:border-primary/50',
+              (uploading || totalPhotos >= 8) && 'pointer-events-none opacity-50',
+            )}>
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 text-primary" />}
+              Adicionar fotos
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                className="hidden"
+                onChange={(e) => { void handlePickFiles(e.target.files); e.target.value = ''; }}
+              />
+            </label>
+          </div>
+
+          {totalPhotos > 0 && (
+            <div className="grid grid-cols-4 gap-2 pt-1">
+              {images.map((img, idx) => (
+                <div key={img.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-bg">
+                  <img src={mediaUrl(img.url)} alt={img.alt_text || name} className="h-full w-full object-cover" />
+                  {idx === 0 && (
+                    <span className="absolute left-1 top-1 rounded bg-primary/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">Capa</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeSavedImage(img)}
+                    title="Remover foto"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white opacity-90 hover:bg-danger"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {pendingFiles.map((pf, idx) => (
+                <div key={`${pf.filename}-${idx}`} className="group relative aspect-square overflow-hidden rounded-lg border border-dashed border-primary/50 bg-bg">
+                  <img src={pf.dataUrl} alt={pf.filename} className="h-full w-full object-cover" />
+                  {images.length === 0 && idx === 0 && (
+                    <span className="absolute left-1 top-1 rounded bg-primary/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">Capa</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPendingFiles((cur) => cur.filter((_, i) => i !== idx))}
+                    title="Remover foto"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white opacity-90 hover:bg-danger"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" disabled={!name.trim() || parsedPrice === undefined} onClick={save}>Salvar</Button>
+          <Button variant="primary" loading={saving} disabled={!name.trim() || parsedPrice === undefined || uploading} onClick={save}>Salvar</Button>
         </div>
       </div>
     </Modal>
