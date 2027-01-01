@@ -3,14 +3,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Pin, PinOff, Pencil, Trash2, MessageCircle, CalendarClock, FileText, MoreHorizontal, Plus, CheckCircle2, Circle, History,
   Phone, Building2, Mail, Tag as TagIcon, Clock, Ban, StickyNote, ListTodo, Send, Activity, Pause, Play, X, Check, ShieldOff, Sparkles,
-  Inbox, Loader2, RefreshCw, Repeat, SkipForward, ShoppingBag,
+  Inbox, Loader2, RefreshCw, Repeat, SkipForward, ShoppingBag, CalendarCheck,
 } from 'lucide-react';
 import {
   db, CONTACT_STATUS, NOTE_TYPES, PRIORITY, SCHEDULED_STATUS, TASK_STATUS,
   autoSendSkipReason, addNote, editNote, deleteNote, toggleNotePin, updateContact, addTagToContacts, removeTagFromContacts, deleteContacts, restoreContacts,
   updateTask, deleteTask, restoreTask, cancelScheduled, skipOccurrence, recurrenceText, pauseScheduled, resumeScheduled, confirmSent, touchContact,
   formatPhone, fmtDateTime, fmtMoney, relativeTime, whatsappUrl, messaging,
-  type Contact, type ContactStatus, type Note, type NoteType, type Task, type ScheduledMessage, type InteractionType, type Page, type RInbound, type ROrder,
+  type Contact, type ContactStatus, type Note, type NoteType, type Task, type ScheduledMessage, type InteractionType, type Page, type RInbound, type ROrder, type RAppointment, type RAppointmentStatus,
 } from '@/core';
 import { Avatar, Badge, Button, DemoBadge, Empty, Menu, Select, Textarea, useFeedback } from '../components/ui';
 import { ContactFormModal, ScheduleModal, TagPicker, TaskFormModal, UseTemplateModal } from './forms';
@@ -19,7 +19,7 @@ import { cn } from '../lib';
 import { waCall } from './waapi';
 import { useSettings } from '../hooks/data';
 
-type TabKey = 'notes' | 'tasks' | 'orders' | 'messages' | 'inbound' | 'timeline';
+type TabKey = 'notes' | 'tasks' | 'appointments' | 'orders' | 'messages' | 'inbound' | 'timeline';
 
 export function ContactDetail({ contactId, compact, onDeleted }: { contactId: string; compact?: boolean; onDeleted?: () => void }) {
   const contact = useLiveQuery(() => db.contacts.get(contactId), [contactId]);
@@ -109,6 +109,7 @@ export function ContactDetail({ contactId, compact, onDeleted }: { contactId: st
         {([
           ['notes', 'Notas', counts?.notes],
           ['tasks', 'Tarefas', counts?.tasks],
+          ...(appSettings.modules.appointments ? [['appointments', 'Agendamentos', undefined] as const] : []),
           ...(appSettings.modules.orders ? [['orders', 'Pedidos', undefined] as const] : []),
           ['messages', 'Mensagens', counts?.messages],
           ['inbound', 'Recebidas', undefined],
@@ -123,6 +124,7 @@ export function ContactDetail({ contactId, compact, onDeleted }: { contactId: st
       <div className="flex-1 overflow-y-auto p-3">
         {tab === 'notes' && <NotesPanel contact={contact} />}
         {tab === 'tasks' && <ContactTasks contactId={contact.id} onNew={() => setTaskOpen(true)} />}
+        {tab === 'appointments' && <ContactAppointments contact={contact} />}
         {tab === 'orders' && <ContactOrders contact={contact} />}
         {tab === 'messages' && <ContactMessages contactId={contact.id} onNew={() => setSched({ open: true })} />}
         {tab === 'inbound' && <InboundMessages contact={contact} />}
@@ -465,6 +467,110 @@ function ContactOrders({ contact }: { contact: Contact }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+// ===================== Agendamentos do Contato =====================
+
+const APPT_STATUS_LABEL: Record<RAppointmentStatus, { label: string; tone: 'blue' | 'green' | 'amber' | 'neutral' | 'red' }> = {
+  scheduled: { label: 'Pendente', tone: 'blue' },
+  confirmed: { label: 'Confirmado', tone: 'green' },
+  in_progress: { label: 'Em atendimento', tone: 'amber' },
+  completed: { label: 'Concluído', tone: 'green' },
+  canceled: { label: 'Cancelado', tone: 'neutral' },
+  no_show: { label: 'Não compareceu', tone: 'red' },
+};
+
+function ContactAppointments({ contact }: { contact: Contact }) {
+  const [items, setItems] = useState<RAppointment[] | null>(null);
+  const [err, setErr] = useState('');
+
+  const load = () => {
+    setErr('');
+    const digits = contact.phone.replace(/\D/g, '');
+    const args = contact.remoteId ? { contact_id: contact.remoteId, limit: 50 } : { limit: 100 };
+    waCall<Page<RAppointment>>('data', { op: 'listAppointments', args })
+      .then((res) => {
+        const list = contact.remoteId
+          ? res.items
+          : res.items.filter((a) => digits && a.contact_phone.replace(/\D/g, '').endsWith(digits.slice(-9)));
+        setItems([...list].sort((a, b) => b.starts_at.localeCompare(a.starts_at)));
+      })
+      .catch((e) => setErr((e as Error).message));
+  };
+
+  useEffect(() => { load(); }, [contact.id, contact.remoteId, contact.phone]);
+
+  const openNewAppointment = () => {
+    const q = new URLSearchParams();
+    if (contact.remoteId) q.set('contact', contact.remoteId);
+    if (contact.name) q.set('name', contact.name);
+    if (contact.phone) q.set('phone', contact.phone);
+    window.location.hash = `#/appointments?${q.toString()}`;
+  };
+
+  const completed = (items ?? []).filter((a) => a.status === 'completed');
+  const activeCount = (items ?? []).filter((a) => a.status !== 'canceled').length;
+  const lastVisit = completed[0] ?? (items ?? []).find((a) => a.starts_at < new Date().toISOString() && a.status !== 'canceled');
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <Button size="sm" variant="primary" onClick={openNewAppointment}>
+          <Plus className="h-3.5 w-3.5" />Novo agendamento
+        </Button>
+        <button type="button" onClick={load} className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-fg">
+          <RefreshCw className="h-3 w-3" />Atualizar
+        </button>
+      </div>
+
+      {err && <p className="text-xs text-danger">{err}</p>}
+      {items === null ? (
+        <div className="flex items-center gap-2 py-6 text-xs text-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" />Carregando agendamentos…</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-lg border border-border bg-bg2 p-2 text-center">
+              <p className="text-[10px] text-muted">Atendimentos</p>
+              <p className="text-sm font-bold">{activeCount}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-bg2 p-2 text-center">
+              <p className="text-[10px] text-muted">Concluídos</p>
+              <p className="text-sm font-bold text-success">{completed.length}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-bg2 p-2 text-center">
+              <p className="text-[10px] text-muted">Último</p>
+              <p className="truncate text-[11px] font-semibold">
+                {lastVisit ? new Date(lastVisit.starts_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'}
+              </p>
+            </div>
+          </div>
+
+          {items.length === 0 ? (
+            <Empty icon={CalendarCheck} title="Sem agendamentos" text="Crie um novo agendamento para este cliente acima." />
+          ) : (
+            <div className="space-y-2">
+              {items.map((a) => {
+                const st = APPT_STATUS_LABEL[a.status];
+                return (
+                  <div key={a.id} className="rounded-lg border border-border bg-bg2 p-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-semibold">{a.service_name}</span>
+                      <Badge tone={st.tone}>{st.label}</Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {fmtDateTime(a.starts_at)} · {a.duration_minutes} min
+                      {a.professional_name ? ` · ${a.professional_name}` : ''}
+                    </p>
+                    {a.notes && <p className="mt-1 line-clamp-2 text-[11px] text-muted/90">{a.notes}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

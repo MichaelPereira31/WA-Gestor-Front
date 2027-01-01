@@ -20,3 +20,12 @@ export function publicCatalogUrl(slug: string): string | null {
 export function openCatalogUrl(slug: string): string {
   return publicCatalogUrl(slug) ?? `${location.origin}${location.pathname}#/c/${encodeURIComponent(slug)}`;
 }
+
+export function publicBookingUrl(slug: string): string | null {
+  const base = STORE_URL || (typeof location !== 'undefined' && location.protocol.startsWith('http') ? location.origin : '');
+  return base ? `${base.replace(/\/+$/, '')}/agendar/${encodeURIComponent(slug)}` : null;
+}
+
+export function openBookingUrl(slug: string): string {
+  return publicBookingUrl(slug) ?? `${location.origin}${location.pathname}#/agendar/${encodeURIComponent(slug)}`;
+}

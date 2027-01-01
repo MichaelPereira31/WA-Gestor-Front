@@ -181,7 +181,7 @@ export interface ROrderDashboard {
 
 export const mediaUrl = (u?: string | null) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`);
 
-export type RAppointmentStatus = 'scheduled' | 'confirmed' | 'completed' | 'canceled' | 'no_show';
+export type RAppointmentStatus = 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'canceled' | 'no_show';
 export interface RAppointmentReminderInput {
   enabled: boolean;
   minutes_before?: number;
@@ -192,6 +192,8 @@ export interface RAppointmentReminderInput {
 export interface RAppointmentInput {
   contact_id: string;
   catalog_item_id?: string;
+  service_id?: string;
+  professional_id?: string;
   service_name?: string;
   notes?: string;
   starts_at: string;
@@ -210,22 +212,187 @@ export interface RAppointmentReminder {
   sent_at?: string;
   error?: string;
 }
+export interface RAppointmentNotification {
+  id: string;
+  rule_id?: string | null;
+  kind: 'confirmation' | 'reminder' | 'cancellation';
+  minutes_before?: number | null;
+  outbound_id?: string | null;
+  status?: OutboundStatus;
+  send_at?: string | null;
+  sent_at?: string | null;
+  content?: string;
+  error?: string;
+  created_at: string;
+}
+export interface RAppointmentHistory {
+  id: string;
+  actor_id?: string | null;
+  actor_name: string;
+  from_status?: string;
+  to_status: string;
+  note?: string;
+  created_at: string;
+}
 export interface RAppointment {
   id: string;
   contact_id?: string;
   catalog_item_id?: string;
+  service_id?: string;
+  professional_id?: string;
+  professional_name?: string;
   contact_name: string;
   contact_phone: string;
   service_name: string;
+  service_color?: string;
+  price_cents?: number | null;
   notes?: string;
   starts_at: string;
   ends_at: string;
   duration_minutes: number;
+  buffer_minutes?: number;
+  blocked_until?: string;
   status: RAppointmentStatus;
+  source?: 'crm' | 'public';
   reminder: RAppointmentReminder;
+  notifications?: RAppointmentNotification[];
+  history?: RAppointmentHistory[];
   created_by?: string;
   created_at: string;
   updated_at: string;
+}
+export interface RBookingService {
+  id: string;
+  name: string;
+  description: string;
+  duration_minutes: number;
+  buffer_minutes: number;
+  price_cents: number | null;
+  price_label: string;
+  color: string;
+  active: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface RBookingServiceInput {
+  name: string;
+  description?: string;
+  duration_minutes: number;
+  buffer_minutes?: number;
+  price_cents?: number | null;
+  color?: string;
+  active?: boolean;
+}
+export interface RBookingProfessional {
+  id: string;
+  user_id: string | null;
+  name: string;
+  role_label: string;
+  color: string;
+  active: boolean;
+  use_company_hours: boolean;
+  weekly_hours: RBusinessHour[];
+  created_at: string;
+  updated_at: string;
+}
+export interface RBookingProfessionalInput {
+  user_id?: string | null;
+  name: string;
+  role_label?: string;
+  color?: string;
+  active?: boolean;
+  use_company_hours?: boolean;
+  weekly_hours?: RBusinessHour[];
+}
+export interface RBookingBlock {
+  id: string;
+  professional_id: string | null;
+  kind: 'holiday' | 'day_off' | 'block';
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  created_at: string;
+}
+export interface RBookingBlockInput {
+  professional_id?: string | null;
+  kind: 'holiday' | 'day_off' | 'block';
+  title?: string;
+  starts_at: string;
+  ends_at: string;
+  all_day?: boolean;
+}
+export interface RBookingReminderRule {
+  id: string;
+  name: string;
+  minutes_before: number;
+  message: string;
+  template_id: string | null;
+  active: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface RBookingReminderRuleInput {
+  name: string;
+  minutes_before: number;
+  message?: string;
+  template_id?: string | null;
+  active?: boolean;
+}
+export interface RBookingSettings {
+  slug: string;
+  enabled: boolean;
+  business_name: string;
+  description: string;
+  theme_color: string;
+  timezone: string;
+  slot_interval_minutes: number;
+  min_advance_minutes: number;
+  max_advance_days: number;
+  auto_confirm: boolean;
+  weekly_hours: RBusinessHour[];
+  confirmation_enabled: boolean;
+  confirmation_message: string;
+  cancellation_enabled: boolean;
+  cancellation_message: string;
+}
+export interface RAvailableSlot {
+  starts_at: string;
+  ends_at: string;
+  label: string;
+  professional_ids?: string[];
+}
+export interface RAppointmentDashboard {
+  today_count: number;
+  upcoming_count: number;
+  completed_count: number;
+  canceled_count: number;
+  no_show_count: number;
+  total_count: number;
+  attendance_rate: number;
+  by_service: { service_name: string; count: number; completed: number; revenue_cents: number }[];
+}
+export interface RPublicBookingInfo {
+  slug: string;
+  business_name: string;
+  description: string;
+  theme_color: string;
+  timezone: string;
+  min_advance_minutes: number;
+  max_advance_days: number;
+  weekly_hours: RBusinessHour[];
+  services: RBookingService[];
+  professionals: RBookingProfessional[];
+}
+export interface RPublicBookingInput {
+  service_id: string;
+  professional_id?: string;
+  starts_at: string;
+  customer_name: string;
+  customer_phone: string;
+  notes?: string;
 }
 export const APPOINTMENT_LIMITS = { service_name: 120, notes: 1000, min_duration: 5, default_duration: 60, max_duration: 1440, max_reminder_minutes: 43200 } as const;
 export const DEFAULT_APPOINTMENT_REMINDER_TEXT = 'Olá {{primeiro_nome}}! Lembramos do seu agendamento de *{{servico}}* em {{data}} às {{hora}}. Qualquer dúvida, estamos à disposição!';
@@ -612,27 +779,53 @@ export const waData = {
   orderDashboard: (p: { from?: string; to?: string; catalog_id?: string } = {}) =>
     call<ROrderDashboard>(`/orders/dashboard${q(p)}`),
 
-  // agendamentos de prestação de serviço com lembrete automático via WhatsApp
-  listAppointments: (p: { from?: string; to?: string; status?: RAppointmentStatus; contact_id?: string; limit?: number; offset?: number } = {}) =>
+  // agendamentos de prestação de serviço, agenda, disponibilidade, lembretes e dashboard
+  listAppointments: (p: { from?: string; to?: string; status?: RAppointmentStatus; contact_id?: string; service_id?: string; professional_id?: string; limit?: number; offset?: number } = {}) =>
     call<Page<RAppointment>>(`/appointments${q(p)}`),
   getAppointment: (p: { id: string }) => call<RAppointment>(`/appointments/${id(p.id)}`),
   createAppointment: (p: RAppointmentInput) => call<RAppointment>('/appointments', { method: 'POST', body: appointmentBody(p) }),
   updateAppointment: (p: RAppointmentInput & { id: string }) => call<RAppointment>(`/appointments/${id(p.id)}`, { method: 'PUT', body: appointmentBody(p) }),
-  updateAppointmentStatus: (p: { id: string; status: RAppointmentStatus }) =>
-    call<RAppointment>(`/appointments/${id(p.id)}/status`, { method: 'PATCH', body: { status: p.status } }),
+  updateAppointmentStatus: (p: { id: string; status: RAppointmentStatus; note?: string }) =>
+    call<RAppointment>(`/appointments/${id(p.id)}/status`, { method: 'PATCH', body: { status: p.status, ...(p.note ? { note: p.note } : {}) } }),
   cancelAppointment: (p: { id: string }) => call<RAppointment>(`/appointments/${id(p.id)}/cancel`, { method: 'POST' }),
   sendAppointmentReminderNow: (p: { id: string; text?: string; template_id?: string }) =>
     call<RAppointment>(`/appointments/${id(p.id)}/send-reminder`, {
       method: 'POST',
       body: { ...(p.text ? { text: p.text } : {}), ...(p.template_id ? { template_id: p.template_id } : {}) },
     }),
+  retryAppointmentNotification: (p: { id: string; notification_id: string }) =>
+    call<RAppointment>(`/appointments/${id(p.id)}/notifications/${id(p.notification_id)}/retry`, { method: 'POST' }),
   deleteAppointment: (p: { id: string }) => call<void>(`/appointments/${id(p.id)}`, { method: 'DELETE' }),
+  appointmentSlots: (p: { date: string; service_id?: string; professional_id?: string; duration_minutes?: number; exclude_appointment_id?: string }) =>
+    call<RAvailableSlot[]>(`/appointments/slots${q(p)}`),
+  appointmentDashboard: (p: { from?: string; to?: string } = {}) =>
+    call<RAppointmentDashboard>(`/appointments/dashboard${q(p)}`),
+
+  getBookingSettings: () => call<RBookingSettings>('/booking/settings'),
+  updateBookingSettings: (p: RBookingSettings) => call<RBookingSettings>('/booking/settings', { method: 'PUT', body: p }),
+  listBookingServices: () => call<RBookingService[]>('/booking/services'),
+  createBookingService: (p: RBookingServiceInput) => call<RBookingService>('/booking/services', { method: 'POST', body: p }),
+  updateBookingService: (p: RBookingServiceInput & { id: string }) => call<RBookingService>(`/booking/services/${id(p.id)}`, { method: 'PUT', body: p }),
+  deleteBookingService: (p: { id: string }) => call<void>(`/booking/services/${id(p.id)}`, { method: 'DELETE' }),
+  listBookingProfessionals: () => call<RBookingProfessional[]>('/booking/professionals'),
+  createBookingProfessional: (p: RBookingProfessionalInput) => call<RBookingProfessional>('/booking/professionals', { method: 'POST', body: p }),
+  updateBookingProfessional: (p: RBookingProfessionalInput & { id: string }) => call<RBookingProfessional>(`/booking/professionals/${id(p.id)}`, { method: 'PUT', body: p }),
+  deleteBookingProfessional: (p: { id: string }) => call<void>(`/booking/professionals/${id(p.id)}`, { method: 'DELETE' }),
+  listBookingBlocks: (p: { from?: string; to?: string; professional_id?: string } = {}) => call<RBookingBlock[]>(`/booking/blocks${q(p)}`),
+  createBookingBlock: (p: RBookingBlockInput) => call<RBookingBlock>('/booking/blocks', { method: 'POST', body: p }),
+  deleteBookingBlock: (p: { id: string }) => call<void>(`/booking/blocks/${id(p.id)}`, { method: 'DELETE' }),
+  listBookingReminders: () => call<RBookingReminderRule[]>('/booking/reminders'),
+  createBookingReminder: (p: RBookingReminderRuleInput) => call<RBookingReminderRule>('/booking/reminders', { method: 'POST', body: p }),
+  updateBookingReminder: (p: RBookingReminderRuleInput & { id: string }) => call<RBookingReminderRule>(`/booking/reminders/${id(p.id)}`, { method: 'PUT', body: p }),
+  deleteBookingReminder: (p: { id: string }) => call<void>(`/booking/reminders/${id(p.id)}`, { method: 'DELETE' }),
 };
 
 function appointmentBody(p: RAppointmentInput) {
   return {
     contact_id: p.contact_id,
     ...(p.catalog_item_id ? { catalog_item_id: p.catalog_item_id } : {}),
+    ...(p.service_id ? { service_id: p.service_id } : {}),
+    ...(p.professional_id ? { professional_id: p.professional_id } : {}),
     ...(p.service_name ? { service_name: p.service_name } : {}),
     ...(p.notes ? { notes: p.notes } : {}),
     starts_at: p.starts_at,

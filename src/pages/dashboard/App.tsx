@@ -155,7 +155,7 @@ function Shell() {
               {route.page === 'contacts' && <Contacts params={route.params} onNew={() => setNewContact(true)} />}
               {route.page === 'tasks' && <TasksPage onNew={() => setNewTask(true)} />}
               {route.page === 'agenda' && <Agenda onNew={() => setNewSched(true)} />}
-              {route.page === 'appointments' && <Appointments />}
+              {route.page === 'appointments' && <Appointments params={route.params} />}
               {route.page === 'campaigns' && <Campaigns />}
               {route.page === 'templates' && <Templates params={route.params} />}
               {route.page === 'autoreplies' && <AutoReplies />}
