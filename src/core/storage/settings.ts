@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   staleDays: 15,
   businessHours: { start: '08:00', end: '18:00', days: [1, 2, 3, 4, 5] },
   quietHours: { enabled: true, start: '21:00', end: '08:00' },
-  notifications: { tasks: true, scheduled: true, overdueFollowUps: true, staleContacts: true, taskBadgeMinutes: 60 },
+  notifications: { tasks: true, appointments: true, orders: true, sales: true, scheduled: true, overdueFollowUps: true, staleContacts: true, taskBadgeMinutes: 60 },
   sending: { minIntervalSeconds: 30, dailyLimit: 80 },
   autoSend: { enabled: false, requireConsent: true, onlyBusinessHours: true, pauseWhileTyping: true },
   retentionDays: 0,

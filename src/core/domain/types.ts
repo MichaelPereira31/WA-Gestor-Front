@@ -307,6 +307,9 @@ export interface Settings {
   quietHours: { enabled: boolean; start: string; end: string };
   notifications: {
     tasks: boolean;
+    appointments: boolean;
+    orders: boolean;
+    sales: boolean;
     scheduled: boolean;
     overdueFollowUps: boolean;
     staleContacts: boolean;

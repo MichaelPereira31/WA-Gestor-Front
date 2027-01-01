@@ -112,8 +112,11 @@ export function SettingsPage() {
           )}
         </Section>
 
-        <Section icon={Bell} title="Notificações do Chrome">
-          <Row label="Tarefas próximas e vencidas"><Switch checked={s.notifications.tasks} onChange={(v) => set({ notifications: { ...s.notifications, tasks: v } })} /></Row>
+        <Section icon={Bell} title="Notificações para o operador">
+          <Row label="Agendamentos criados, confirmados e concluídos"><Switch checked={s.notifications.appointments} onChange={(v) => set({ notifications: { ...s.notifications, appointments: v } })} /></Row>
+          <Row label="Novas compras e pedidos da loja"><Switch checked={s.notifications.orders} onChange={(v) => set({ notifications: { ...s.notifications, orders: v } })} /></Row>
+          <Row label="Vendas finalizadas e pagamentos confirmados"><Switch checked={s.notifications.sales} onChange={(v) => set({ notifications: { ...s.notifications, sales: v } })} /></Row>
+          <Row label="Tarefas criadas, concluídas, próximas e vencidas"><Switch checked={s.notifications.tasks} onChange={(v) => set({ notifications: { ...s.notifications, tasks: v } })} /></Row>
           <Row label="Avisar no selo CRM do WhatsApp Web quando a tarefa do contato vence em">
             <Select className="w-32" value={String(s.notifications.taskBadgeMinutes ?? 60)} onChange={(e) => set({ notifications: { ...s.notifications, taskBadgeMinutes: Number(e.target.value) } })}>
               {[[0, 'Desligado'], [15, '15 min'], [30, '30 min'], [60, '1 hora'], [120, '2 horas'], [240, '4 horas'], [1440, '1 dia']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}

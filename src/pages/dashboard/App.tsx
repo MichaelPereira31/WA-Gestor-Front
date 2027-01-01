@@ -26,6 +26,7 @@ import { Integrations } from './Integrations';
 import { Features } from './Features';
 import { Team } from './Team';
 import { AuthGate, RemoteSyncButton, UserMenu, WaStatusPill, WhatsAppCard, useAuthUser } from '@/ui/features/waapi';
+import { NotificationBellButton, NotificationCenterDrawer, useOperatorNotifications } from '@/ui/features/notifications';
 import type { Role } from '@/core';
 
 const NAV: { page: Page; label: string; icon: React.ElementType; key: string; roles?: Role[]; module?: keyof AppSettings['modules'] }[] = [
@@ -60,7 +61,9 @@ function Shell() {
   const [newContact, setNewContact] = useState(false);
   const [newTask, setNewTask] = useState(false);
   const [newSched, setNewSched] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const notifications = useOperatorNotifications(go);
   const demoCount = useLiveQuery(() => db.contacts.filter((c) => !!c.isDemo).count(), []);
   const [demoDismissed, setDemoDismissed] = useState(() => sessionStorage.getItem('demoBanner') === '0');
   const visibleNav = NAV.filter((n) => (!n.roles || (me && n.roles.includes(me.role))) && (!n.module || settings.modules[n.module]));
@@ -123,6 +126,15 @@ function Shell() {
         <button onClick={() => setPalette(true)} className={cn('mx-2 mb-2 flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-bg px-2 text-xs text-muted hover:text-fg', collapsed && 'justify-center px-0')}>
           <Search className="h-3.5 w-3.5" />{!collapsed && <><span className="flex-1 text-left">Buscar…</span><Kbd>Ctrl K</Kbd></>}
         </button>
+        {notifications.enabled && (
+          <div className="mx-2 mb-1.5 flex flex-col">
+            <NotificationBellButton
+              unreadCount={notifications.unreadCount}
+              collapsed={collapsed}
+              onClick={() => { setNotifOpen(true); void notifications.refresh(); }}
+            />
+          </div>
+        )}
         <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-1">
           {visibleNav.map((n) => {
             const active = route.page === n.page;
@@ -209,6 +221,13 @@ function Shell() {
           <Button variant="ghost" size="icon-sm" onClick={() => setPalette(true)} aria-label="Buscar">
             <Search className="h-4 w-4" />
           </Button>
+          {notifications.enabled && (
+            <NotificationBellButton
+              unreadCount={notifications.unreadCount}
+              compact
+              onClick={() => { setNotifOpen(true); void notifications.refresh(); }}
+            />
+          )}
           <Button variant="primary" size="icon-sm" onClick={() => setNewContact(true)} aria-label="Novo contato">
             <Plus className="h-4 w-4" />
           </Button>
@@ -273,6 +292,17 @@ function Shell() {
       </main>
 
       <Drawer open={!!drawerId} onClose={closeDrawer}>{drawerId && <ContactDetail contactId={drawerId} onClose={closeDrawer} onDeleted={closeDrawer} />}</Drawer>
+      <NotificationCenterDrawer
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        items={notifications.items}
+        unreadCount={notifications.unreadCount}
+        loading={notifications.loading}
+        onRefresh={() => { void notifications.refresh(); }}
+        onMarkRead={(id) => { void notifications.markRead(id); }}
+        onMarkAllRead={(kind) => { void notifications.markAllRead(kind); }}
+        onOpenRoute={go}
+      />
       <CommandPalette open={palette} onClose={() => setPalette(false)} onSelect={onHit} actions={actions} />
       <ContactFormModal open={newContact} onClose={() => setNewContact(false)} onSaved={(c) => openContact(c.id)} />
       <TaskFormModal open={newTask} onClose={() => setNewTask(false)} />

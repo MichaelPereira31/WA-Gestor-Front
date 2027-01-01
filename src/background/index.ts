@@ -9,7 +9,7 @@ import {
 } from '@/core';
 import { automationTab } from '@/shared/tabs';
 import { registerWaApiRouter, apiSendStep, refreshStatus as refreshWaApiStatus } from './waapi';
-import { runRemoteSync, QUICK_REPLIES_KEY, nameKey, findRemoteContactByName, getChatIndex, waData, getAuthUser, WaApiException, type RGroup } from '@/core';
+import { runRemoteSync, QUICK_REPLIES_KEY, nameKey, findRemoteContactByName, getChatIndex, waData, getAuthUser, WaApiException, type RGroup, type ROperatorNotificationKind } from '@/core';
 
 registerWaApiRouter();
 import { ACTIVE_CHAT_KEY, SYNC_RUN_KEY, type SyncRun, type ActiveChat, type ImportChatsResult, type LookupResult, type QuickReplyItem, type ChatActionResult, type RuntimeMessage, type TabMessage } from '@/shared/messages';
@@ -105,7 +105,62 @@ async function tick() {
       await db.tasks.update(t.id, { notifiedAt: new Date().toISOString() });
     }
   }
+  // 3) Notificações internas do servidor (agendamentos, compras/pedidos, vendas e tarefas)
+  if (s.waApi.enabled) {
+    await pollOperatorNotifications(s.notifications, isQuiet);
+  }
   await refreshBadge();
+}
+
+function opNotifEnabled(prefs: { appointments?: boolean; orders?: boolean; sales?: boolean; tasks?: boolean }, kind: ROperatorNotificationKind) {
+  switch (kind) {
+    case 'appointment': return prefs.appointments !== false;
+    case 'order': return prefs.orders !== false;
+    case 'sale': return prefs.sales !== false;
+    case 'task': return prefs.tasks !== false;
+  }
+}
+
+async function pollOperatorNotifications(
+  prefs: { appointments?: boolean; orders?: boolean; sales?: boolean; tasks?: boolean },
+  isQuiet: boolean,
+) {
+  const u = await getAuthUser();
+  if (!u || u.role === 'admin') return;
+  try {
+    const res = await waData.listNotifications({ unread_only: true, limit: 25 });
+    const stored = await chrome.storage.local.get(['notifiedOpIds', 'opNotifRoutes']);
+    const notified = (stored.notifiedOpIds as string[] | undefined) ?? [];
+    const routes = (stored.opNotifRoutes as Record<string, string> | undefined) ?? {};
+    let changed = false;
+
+    if (!isQuiet) {
+      for (const n of [...res.items].reverse()) {
+        if (notified.includes(n.id)) continue;
+        if (!opNotifEnabled(prefs, n.kind)) continue;
+        notify(
+          `op:${n.id}`,
+          n.title,
+          n.message || 'Nova atualização no WA Gestor',
+          [{ title: 'Abrir' }, { title: 'Marcar como lida' }],
+          n.kind === 'order' || n.kind === 'appointment',
+        );
+        notified.push(n.id);
+        routes[n.id] = n.route || '#/home';
+        changed = true;
+      }
+    }
+
+    const keptIds = notified.slice(-300);
+    const keptRoutes: Record<string, string> = {};
+    for (const id of keptIds) if (routes[id]) keptRoutes[id] = routes[id];
+    await chrome.storage.local.set({
+      unreadOpNotifs: res.unread_count,
+      ...(changed ? { notifiedOpIds: keptIds, opNotifRoutes: keptRoutes } : {}),
+    });
+  } catch {
+    // offline ou token expirado — tenta de novo no próximo tick
+  }
 }
 
 // ---------- Envio automático ----------
@@ -171,9 +226,10 @@ async function refreshBadge() {
   const now = new Date().toISOString();
   const ready = await db.scheduled.where('status').anyOf('ready', 'sending', 'awaiting_confirmation').count();
   const overdue = await db.tasks.filter((t) => (t.status === 'pending' || t.status === 'in_progress') && !!t.dueAt && t.dueAt < now).count();
-  const n = ready + overdue;
+  const unreadOp = ((await chrome.storage.local.get('unreadOpNotifs')).unreadOpNotifs as number | undefined) ?? 0;
+  const n = ready + overdue + unreadOp;
   await chrome.action.setBadgeText({ text: n ? String(n > 99 ? '99+' : n) : '' });
-  await chrome.action.setBadgeBackgroundColor({ color: overdue ? '#EF4444' : '#22C55E' });
+  await chrome.action.setBadgeBackgroundColor({ color: overdue || unreadOp > 0 ? '#EF4444' : '#22C55E' });
 }
 
 // ---------- sincronização completa: estado serializado (lotes e progresso chegam intercalados) ----------
@@ -284,7 +340,15 @@ const dashboardUrl = (hash = '') => chrome.runtime.getURL('dashboard.html') + ha
 chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
   const [kind, ref] = id.split(':');
-  if (kind === 'task') {
+  if (kind === 'op' && ref) {
+    const routes = ((await chrome.storage.local.get('opNotifRoutes')).opNotifRoutes as Record<string, string> | undefined) ?? {};
+    const target = routes[ref] || '#/home';
+    await waData.markNotificationRead({ id: ref }).catch(() => {});
+    const cur = ((await chrome.storage.local.get('unreadOpNotifs')).unreadOpNotifs as number | undefined) ?? 0;
+    await chrome.storage.local.set({ unreadOpNotifs: Math.max(0, cur - 1) });
+    await refreshBadge();
+    await chrome.tabs.create({ url: dashboardUrl(target) });
+  } else if (kind === 'task') {
     const t = await db.tasks.get(ref);
     await chrome.tabs.create({ url: dashboardUrl(t?.contactId ? `#/contacts/${t.contactId}` : '#/tasks') });
   } else if (kind === 'msg') {
@@ -297,6 +361,15 @@ chrome.notifications.onButtonClicked.addListener(async (id, btn) => {
   chrome.notifications.clear(id);
   const [kind, ref] = id.split(':');
   try {
+    if (kind === 'op' && ref) {
+      await waData.markNotificationRead({ id: ref }).catch(() => {});
+      const cur = ((await chrome.storage.local.get('unreadOpNotifs')).unreadOpNotifs as number | undefined) ?? 0;
+      await chrome.storage.local.set({ unreadOpNotifs: Math.max(0, cur - 1) });
+      if (btn === 0) {
+        const routes = ((await chrome.storage.local.get('opNotifRoutes')).opNotifRoutes as Record<string, string> | undefined) ?? {};
+        await chrome.tabs.create({ url: dashboardUrl(routes[ref] || '#/home') });
+      }
+    }
     if (kind === 'msg' && btn === 0) await sendViaWaApi(ref, false);
     if (kind === 'msg' && btn === 1) await rescheduleMessage(ref, new Date(Date.now() + 3_600_000).toISOString());
     if (kind === 'task' && btn === 0) await db.tasks.update(ref, { status: 'done', completedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });

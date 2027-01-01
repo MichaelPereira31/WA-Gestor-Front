@@ -66,6 +66,7 @@ const DATA_ALLOWED: WaDataAction[] = [
   'listBookingReminders', 'createBookingReminder', 'updateBookingReminder', 'deleteBookingReminder',
   'listTasks', 'createTask', 'updateTask', 'deleteTask', 'salesSummary', 'listTaskColumns', 'createTaskColumn', 'updateTaskColumn', 'deleteTaskColumn', 'reorderTaskColumns',
   'listNotes', 'createNote', 'updateNote', 'deleteNote',
+  'listNotifications', 'unreadNotificationsCount', 'markNotificationRead', 'markAllNotificationsRead',
   'listGroups', 'createGroupSchedule', 'listSchedules', 'cancelSchedule',
 ];
 

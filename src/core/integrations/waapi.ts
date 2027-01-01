@@ -179,6 +179,26 @@ export interface ROrderDashboard {
   by_operator: { operator_id: string; operator_name: string; orders: number; revenue_cents: number; ticket_cents: number }[];
 }
 
+export type ROperatorNotificationKind = 'appointment' | 'order' | 'sale' | 'task';
+export interface ROperatorNotification {
+  id: string;
+  kind: ROperatorNotificationKind;
+  event: string;
+  title: string;
+  message: string;
+  entity_id: string;
+  route: string;
+  contact_name: string;
+  amount_cents?: number | null;
+  read: boolean;
+  read_at?: string | null;
+  created_at: string;
+}
+export interface ROperatorNotificationList {
+  items: ROperatorNotification[];
+  unread_count: number;
+}
+
 export const mediaUrl = (u?: string | null) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`);
 
 export type RAppointmentStatus = 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'canceled' | 'no_show';
@@ -832,6 +852,12 @@ export const waData = {
   createBookingReminder: (p: RBookingReminderRuleInput) => call<RBookingReminderRule>('/booking/reminders', { method: 'POST', body: p }),
   updateBookingReminder: (p: RBookingReminderRuleInput & { id: string }) => call<RBookingReminderRule>(`/booking/reminders/${id(p.id)}`, { method: 'PUT', body: p }),
   deleteBookingReminder: (p: { id: string }) => call<void>(`/booking/reminders/${id(p.id)}`, { method: 'DELETE' }),
+  listNotifications: (p: { kind?: ROperatorNotificationKind; unread_only?: boolean; limit?: number } = {}) =>
+    call<ROperatorNotificationList>(`/notifications${q({ kind: p.kind, unread_only: p.unread_only ? 'true' : undefined, limit: p.limit })}`),
+  unreadNotificationsCount: () => call<{ unread_count: number }>('/notifications/unread-count'),
+  markNotificationRead: (p: { id: string }) => call<void>(`/notifications/${id(p.id)}/read`, { method: 'POST' }),
+  markAllNotificationsRead: (p: { kind?: ROperatorNotificationKind } = {}) =>
+    call<void>(`/notifications/read-all${q(p)}`, { method: 'POST' }),
 };
 
 function appointmentBody(p: RAppointmentInput) {
