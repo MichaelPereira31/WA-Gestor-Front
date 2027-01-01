@@ -29,3 +29,11 @@ export function publicBookingUrl(slug: string): string | null {
 export function openBookingUrl(slug: string): string {
   return publicBookingUrl(slug) ?? `${location.origin}${location.pathname}#/agendar/${encodeURIComponent(slug)}`;
 }
+
+/** URL do painel web (STORE_URL, ex.: http://163.176.130.9:3000/#/appointments); cai no dashboard interno se não configurada. */
+export function webDashboardUrl(hash = ''): string {
+  const normalizedHash = hash ? (hash.startsWith('#') ? hash : `#${hash}`) : '';
+  if (STORE_URL) return `${STORE_URL}/${normalizedHash}`;
+  if (typeof chrome !== 'undefined' && chrome.runtime?.getURL) return chrome.runtime.getURL('dashboard.html') + normalizedHash;
+  return `/dashboard.html${normalizedHash}`;
+}

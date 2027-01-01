@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { webDashboardUrl } from '@/config';
 export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
 
 export function downloadFile(name: string, content: string, mime = 'text/plain') {
@@ -36,7 +37,7 @@ export async function copyText(text: string) {
 }
 
 export function openDashboard(hash = '') {
-  const url = (typeof chrome !== 'undefined' && chrome.runtime?.getURL ? chrome.runtime.getURL('dashboard.html') : '/dashboard.html') + hash;
+  const url = webDashboardUrl(hash);
   if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url });
   else window.open(url, '_blank');
 }

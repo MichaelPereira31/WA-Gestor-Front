@@ -10,6 +10,7 @@ import {
 import { automationTab } from '@/shared/tabs';
 import { registerWaApiRouter, apiSendStep, refreshStatus as refreshWaApiStatus } from './waapi';
 import { runRemoteSync, QUICK_REPLIES_KEY, nameKey, findRemoteContactByName, getChatIndex, waData, getAuthUser, WaApiException, type RGroup, type ROperatorNotificationKind } from '@/core';
+import { webDashboardUrl } from '@/config';
 
 registerWaApiRouter();
 import { ACTIVE_CHAT_KEY, SYNC_RUN_KEY, type SyncRun, type ActiveChat, type ImportChatsResult, type LookupResult, type QuickReplyItem, type ChatActionResult, type RuntimeMessage, type TabMessage, type WidgetFeedResult } from '@/shared/messages';
@@ -335,7 +336,7 @@ class NeedPhone extends Error {
 }
 const actionError = (e: unknown): ChatActionResult => ({ ok: false, error: (e as Error).message, code: e instanceof NeedPhone ? 'need_phone' : undefined });
 
-const dashboardUrl = (hash = '') => chrome.runtime.getURL('dashboard.html') + hash;
+const dashboardUrl = (hash = '') => webDashboardUrl(hash);
 
 chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
