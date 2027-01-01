@@ -6,7 +6,7 @@
  * - Injeta um botão discreto (Shadow DOM, sem afetar o layout do WhatsApp) que abre o painel lateral.
  * Seletores do WhatsApp mudam com frequência: tudo aqui é tolerante a falhas.
  */
-import type { ActiveChat, ChatActionResult, ChatRecurrence, ChatTaskItem, ImportChatsResult, ImportedChat, LookupResult, QuickReplyItem, RuntimeMessage, SyncRun, TabMessage } from '../shared/messages';
+import type { ActiveChat, ChatActionResult, ChatRecurrence, ChatTaskItem, ImportChatsResult, ImportedChat, LookupResult, QuickReplyItem, RuntimeMessage, SyncRun, TabMessage, WidgetFeedResult } from '../shared/messages';
 
 import {
   $, PHONE_RE, sleep, appLoaded, headerTitle, isGroupChat, phoneFromHeaderOrIds, messageEls, isOutgoing, messageText,
@@ -141,6 +141,8 @@ root.innerHTML = `
   .alert{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;font-weight:600}
   .alert svg{width:12px;height:12px;flex-shrink:0}
   .body{display:flex;flex-direction:column;min-width:0}
+  .ubadge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:10px;font-weight:700;line-height:1;flex-shrink:0}
+  .ubadge[hidden]{display:none}
   button.soon{border-color:#F59E0B;box-shadow:0 0 0 1px #F59E0B55,0 8px 24px rgba(0,0,0,.35);opacity:1}
   button.soon .alert{color:#F59E0B}
   button.soon .dot{background:#F59E0B22}
@@ -155,16 +157,472 @@ root.innerHTML = `
   button.compact:not(:hover):not(.soon):not(.late){padding:6px;gap:0}
   button.compact:not(:hover):not(.soon):not(.late) .body{display:none}
 </style>
-<button title="Abrir painel do CRM (WA Gestor) · arraste para mover">
+<button title="Abrir central de notificações e atividades (WA Gestor) · arraste para mover">
   <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
   <span class="body"><span class="txt">CRM</span><span class="alert" hidden></span></span>
+  <span class="ubadge" hidden>0</span>
 </button>`;
 const btn = root.querySelector('button')!;
 const txt = root.querySelector('.txt')!;
 const alertEl = root.querySelector('.alert') as HTMLElement;
+const unreadBadgeEl = root.querySelector('.ubadge') as HTMLElement;
 const badgeDrag = makeDraggable(host, btn, 'badge');
-btn.addEventListener('click', () => { if (!badgeDrag.consume()) void send({ type: 'OPEN_SIDE_PANEL' }); });
+btn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!badgeDrag.consume()) toggleWidget();
+});
 btn.addEventListener('dblclick', (e) => { e.preventDefault(); resetPos('badge'); });
+
+function setUnreadPill(count: number) {
+  unreadBadgeEl.hidden = count <= 0;
+  unreadBadgeEl.textContent = count > 99 ? '99+' : String(count);
+  placeBadge();
+}
+chrome.storage.local.get('unreadOpNotifs').then((r) => setUnreadPill((r.unreadOpNotifs as number | undefined) ?? 0)).catch(() => {});
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === 'local' && c.unreadOpNotifs) {
+    setUnreadPill((c.unreadOpNotifs.newValue as number | undefined) ?? 0);
+    if (widgetOpen) void loadWidgetFeed(true);
+  }
+});
+
+// ---------- Central flutuante estilo chat (Notificações, Tarefas, Agendamentos e Vendas) ----------
+type WidgetTab = 'notifications' | 'tasks' | 'appointments' | 'orders';
+const widgetHost = document.createElement('div');
+widgetHost.id = 'wa-gestor-widget-host';
+widgetHost.style.cssText = 'position:fixed;left:0;top:0;display:none;z-index:2147483002;';
+const widgetRoot = widgetHost.attachShadow({ mode: 'closed' });
+widgetRoot.innerHTML = `
+<style>
+  :host{all:initial}
+  *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .card{width:376px;max-width:calc(100vw - 24px);height:min(540px, calc(100vh - 110px));display:flex;flex-direction:column;
+    background:#12161C;border:1px solid #262D36;border-radius:14px;color:#E8EDF3;
+    box-shadow:0 20px 50px rgba(0,0,0,.58);overflow:hidden;animation:wpop .16s ease-out}
+  @keyframes wpop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .hd{display:flex;align-items:center;gap:8px;padding:11px 12px;background:#171C23;border-bottom:1px solid #262D36}
+  .logo{width:24px;height:24px;border-radius:8px;background:#22C55E22;color:#22C55E;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .logo svg{width:14px;height:14px}
+  .ttl{font-size:13px;font-weight:700;letter-spacing:-.01em}
+  .subttl{font-size:10.5px;color:#8B98A9}
+  .hd-info{flex:1;min-width:0}
+  .ic{all:unset;cursor:pointer;width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#8B98A9;transition:background .12s,color .12s}
+  .ic:hover{background:#262D36;color:#E8EDF3}
+  .ic.on{background:#3B82F622;color:#60A5FA}
+  .ic svg{width:14px;height:14px}
+  .srch{padding:8px 10px;border-bottom:1px solid #262D36;background:#0F1318;display:none}
+  .srch.show{display:block}
+  .srch input{width:100%;background:#171C23;border:1px solid #262D36;border-radius:8px;color:#E8EDF3;padding:7px 10px;font-size:12px;outline:none}
+  .srch input:focus{border-color:#3B82F6}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:7px 8px;background:#0F1318;border-bottom:1px solid #262D36}
+  .tab{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 4px;border-radius:8px;
+    font-size:11px;font-weight:600;color:#8B98A9;transition:background .12s,color .12s;white-space:nowrap}
+  .tab:hover{background:#171C23;color:#E8EDF3}
+  .tab.on{background:#1D2530;color:#E8EDF3;box-shadow:inset 0 0 0 1px #3B82F666}
+  .cnt{padding:1px 5px;border-radius:999px;font-size:9.5px;font-weight:700;background:#262D36;color:#CBD5E1}
+  .cnt.red{background:#EF4444;color:#fff}
+  .subbar{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-size:11px;color:#8B98A9;border-bottom:1px solid #1E242C;background:#12161C}
+  .lnk{all:unset;cursor:pointer;color:#60A5FA;font-weight:600;font-size:11px}
+  .lnk:hover{text-decoration:underline}
+  .list{flex:1;min-height:0;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:7px}
+  .list::-webkit-scrollbar{width:6px}
+  .list::-webkit-scrollbar-thumb{background:#262D36;border-radius:999px}
+  .item{padding:10px;border-radius:10px;border:1px solid #232A33;background:#171C23;transition:border-color .12s,background .12s}
+  .item:hover{border-color:#334155;background:#1B212A}
+  .item.unread{border-color:#3B82F666;background:#162032}
+  .item.clickable{cursor:pointer}
+  .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.01em}
+  .p-blue{background:#3B82F622;color:#60A5FA}
+  .p-amber{background:#F59E0B22;color:#FBBF24}
+  .p-green{background:#22C55E22;color:#4ADE80}
+  .p-red{background:#EF444422;color:#F87171}
+  .p-gray{background:#64748B22;color:#94A3B8}
+  .udot{width:7px;height:7px;border-radius:50%;background:#EF4444;margin-left:auto;flex-shrink:0}
+  .it-ttl{margin-top:5px;font-size:12.5px;font-weight:600;line-height:1.3;color:#F1F5F9}
+  .it-msg{margin-top:3px;font-size:11.5px;line-height:1.4;color:#94A3B8;word-break:break-word}
+  .it-ft{margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#64748B}
+  .act{all:unset;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600;background:#22C55E22;color:#4ADE80;border:1px solid #22C55E44}
+  .act:hover{background:#22C55E33}
+  .act.sec{background:#1E2530;color:#CBD5E1;border-color:#2E3744}
+  .act.sec:hover{background:#273140}
+  .empty{margin:auto;padding:28px 18px;text-align:center;color:#8B98A9}
+  .empty-ic{width:44px;height:44px;margin:0 auto 10px;border-radius:12px;background:#171C23;border:1px solid #262D36;display:flex;align-items:center;justify-content:center;color:#64748B}
+  .empty-ic svg{width:20px;height:20px}
+  .empty b{display:block;color:#E2E8F0;font-size:13px;margin-bottom:4px}
+  .empty span{font-size:11.5px;line-height:1.45}
+  .ft{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#171C23;border-top:1px solid #262D36}
+  .ft-btn{all:unset;cursor:pointer;flex:1;text-align:center;padding:6px 8px;border-radius:8px;font-size:11.5px;font-weight:600;background:#0F1318;border:1px solid #262D36;color:#CBD5E1}
+  .ft-btn:hover{border-color:#3B82F6;color:#fff}
+  .ft-btn.pri{background:#2563EB;border-color:#2563EB;color:#fff}
+  .ft-btn.pri:hover{filter:brightness(1.1)}
+  .spin{animation:wspin .8s linear infinite}
+  @keyframes wspin{to{transform:rotate(360deg)}}
+</style>
+<div class="card">
+  <div class="hd">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+    <div class="hd-info">
+      <div class="ttl">Central WA Gestor</div>
+      <div class="subttl" data-sub>Notificações, tarefas, agendamentos e vendas</div>
+    </div>
+    <button class="ic" data-act="search" title="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+    <button class="ic" data-act="refresh" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button class="ic" data-act="sidepanel" title="Abrir painel lateral do CRM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+    <button class="ic" data-act="close" title="Fechar (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="srch"><input type="search" placeholder="Filtrar por cliente, serviço, pedido ou tarefa…" /></div>
+  <div class="tabs">
+    <button class="tab on" data-tab="notifications">Avisos <span class="cnt red" data-cnt="notifications" hidden>0</span></button>
+    <button class="tab" data-tab="tasks">Tarefas <span class="cnt" data-cnt="tasks" hidden>0</span></button>
+    <button class="tab" data-tab="appointments">Agenda <span class="cnt" data-cnt="appointments" hidden>0</span></button>
+    <button class="tab" data-tab="orders">Vendas <span class="cnt" data-cnt="orders" hidden>0</span></button>
+  </div>
+  <div class="subbar" data-subbar hidden>
+    <span data-subbar-txt></span>
+    <button class="lnk" data-act="mark-all">Marcar todas como lidas</button>
+  </div>
+  <div class="list" data-list></div>
+  <div class="ft">
+    <button class="ft-btn" data-act="sidepanel">Painel lateral</button>
+    <button class="ft-btn pri" data-act="dashboard">Abrir no Dashboard</button>
+  </div>
+</div>`;
+
+let widgetOpen = false;
+let widgetTab: WidgetTab = 'notifications';
+let widgetSearch = '';
+let widgetFeed: WidgetFeedResult | null = null;
+let widgetLoading = false;
+
+const wList = widgetRoot.querySelector('[data-list]') as HTMLElement;
+const wSub = widgetRoot.querySelector('[data-sub]') as HTMLElement;
+const wSubbar = widgetRoot.querySelector('[data-subbar]') as HTMLElement;
+const wSubbarTxt = widgetRoot.querySelector('[data-subbar-txt]') as HTMLElement;
+const wSrchWrap = widgetRoot.querySelector('.srch') as HTMLElement;
+const wSrchInput = widgetRoot.querySelector('.srch input') as HTMLInputElement;
+const wSrchBtn = widgetRoot.querySelector('[data-act="search"]') as HTMLElement;
+const wRefBtn = widgetRoot.querySelector('[data-act="refresh"]') as HTMLElement;
+
+const wEsc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const wMoney = (cents?: number | null) => (cents && cents > 0 ? (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '');
+const wAgo = (iso: string) => {
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (sec < 60) return 'agora';
+  const m = Math.floor(sec / 60);
+  if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `há ${h} h`;
+  return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+};
+const wNorm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function placeWidget() {
+  if (!widgetOpen) return;
+  if (!document.body.contains(widgetHost)) document.body.appendChild(widgetHost);
+  const br = host.getBoundingClientRect();
+  const w = Math.min(376, window.innerWidth - 24);
+  const h = Math.min(540, window.innerHeight - 110);
+  let left = br.right - w;
+  if (left < 12) left = 12;
+  if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+  // Abre acima do botão CRM (estilo chat flutuante); se não couber em cima, abre abaixo
+  let top = br.top - h - 10;
+  if (top < 12) top = Math.min(br.bottom + 10, Math.max(12, window.innerHeight - h - 12));
+  widgetHost.style.left = `${Math.round(left)}px`;
+  widgetHost.style.top = `${Math.round(top)}px`;
+}
+
+function closeWidget() {
+  widgetOpen = false;
+  widgetHost.style.display = 'none';
+}
+
+function toggleWidget() {
+  if (widgetOpen) { closeWidget(); return; }
+  widgetOpen = true;
+  if (!document.body.contains(widgetHost)) document.body.appendChild(widgetHost);
+  widgetHost.style.display = 'block';
+  placeWidget();
+  renderWidget();
+  void loadWidgetFeed(false);
+}
+
+async function loadWidgetFeed(silent: boolean) {
+  if (!silent) {
+    widgetLoading = true;
+    wRefBtn.querySelector('svg')?.classList.add('spin');
+    if (!widgetFeed) renderWidget();
+  }
+  const res = await send<WidgetFeedResult>({ type: 'WIDGET_FEED' });
+  widgetLoading = false;
+  wRefBtn.querySelector('svg')?.classList.remove('spin');
+  if (res) {
+    widgetFeed = res;
+    setUnreadPill(res.unreadCount);
+  }
+  renderWidget();
+}
+
+const APPT_STATUS_LABEL: Record<string, [string, string]> = {
+  scheduled: ['Agendado', 'p-blue'],
+  confirmed: ['Confirmado', 'p-green'],
+  in_progress: ['Em atendimento', 'p-amber'],
+  completed: ['Concluído', 'p-green'],
+  canceled: ['Cancelado', 'p-red'],
+  no_show: ['Faltou', 'p-gray'],
+};
+const ORD_STATUS_LABEL: Record<string, [string, string]> = {
+  pending: ['Novo', 'p-amber'],
+  confirmed: ['Confirmado', 'p-blue'],
+  preparing: ['Preparando', 'p-blue'],
+  ready: ['Pronto', 'p-green'],
+  shipped: ['Enviado', 'p-blue'],
+  delivered: ['Entregue', 'p-green'],
+  canceled: ['Cancelado', 'p-red'],
+};
+const PAY_STATUS_LABEL: Record<string, [string, string]> = {
+  pending: ['Pgto pendente', 'p-amber'],
+  paid: ['Pago', 'p-green'],
+  failed: ['Falhou', 'p-red'],
+  refunded: ['Estornado', 'p-gray'],
+};
+const NOTIF_KIND_META: Record<string, [string, string]> = {
+  appointment: ['Agendamento', 'p-blue'],
+  order: ['Compra', 'p-amber'],
+  sale: ['Venda', 'p-green'],
+  task: ['Tarefa', 'p-gray'],
+};
+
+function renderWidget() {
+  const f = widgetFeed;
+  const setCnt = (tab: WidgetTab, n: number) => {
+    const el = widgetRoot.querySelector(`[data-cnt="${tab}"]`) as HTMLElement | null;
+    if (!el) return;
+    el.hidden = n <= 0;
+    el.textContent = n > 99 ? '99+' : String(n);
+  };
+  setCnt('notifications', f?.unreadCount ?? 0);
+  setCnt('tasks', f?.tasks.length ?? 0);
+  setCnt('appointments', f?.appointments.length ?? 0);
+  setCnt('orders', f?.orders.length ?? 0);
+
+  widgetRoot.querySelectorAll<HTMLElement>('.tab').forEach((t) => {
+    t.classList.toggle('on', t.dataset.tab === widgetTab);
+  });
+
+  if (f) {
+    wSub.textContent = f.unreadCount > 0 ? `${f.unreadCount} notificação(ões) não lida(s)` : 'Tudo em dia · sem precisar sair do WhatsApp';
+  }
+
+  const q = wNorm(widgetSearch.trim());
+  const matches = (...fields: (string | undefined)[]) => !q || fields.some((v) => v && wNorm(v).includes(q));
+
+  wSubbar.hidden = true;
+  if (!f && widgetLoading) {
+    wList.innerHTML = `<div class="empty"><b>Carregando atualizações…</b><span>Buscando notificações, tarefas, agendamentos e vendas.</span></div>`;
+    return;
+  }
+  if (!f) {
+    wList.innerHTML = `<div class="empty"><b>Não foi possível carregar</b><span>Tente clicar em atualizar acima.</span></div>`;
+    return;
+  }
+
+  if (widgetTab === 'notifications') {
+    const items = f.notifications.filter((n) => matches(n.title, n.message, n.contactName));
+    if (f.unreadCount > 0) {
+      wSubbar.hidden = false;
+      wSubbarTxt.textContent = `${f.unreadCount} não lida(s)`;
+    }
+    if (!items.length) {
+      wList.innerHTML = `<div class="empty"><div class="empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><b>${q ? 'Nenhuma notificação encontrada' : 'Nenhuma notificação ainda'}</b><span>${f.loggedIn ? 'Quando um cliente finalizar agendamento, compra, venda ou tarefa, o aviso aparece aqui na hora.' : 'Faça login na extensão para receber notificações em tempo real.'}</span></div>`;
+      return;
+    }
+    wList.innerHTML = items.map((n) => {
+      const [kLbl, kCls] = NOTIF_KIND_META[n.kind] ?? ['Aviso', 'p-gray'];
+      const money = wMoney(n.amountCents);
+      return `<div class="item clickable ${n.read ? '' : 'unread'}" data-notif-id="${wEsc(n.id)}" data-route="${wEsc(n.route || '#/home')}">
+        <div class="row">
+          <span class="pill ${kCls}">${kLbl}</span>
+          ${money ? `<span class="pill p-green">${wEsc(money)}</span>` : ''}
+          ${n.read ? '' : '<span class="udot" title="Não lida"></span>'}
+        </div>
+        <div class="it-ttl">${wEsc(n.title)}</div>
+        ${n.message ? `<div class="it-msg">${wEsc(n.message)}</div>` : ''}
+        <div class="it-ft">
+          <span>${wEsc(wAgo(n.createdAt))}</span>
+          <button class="act sec" data-open-route="${wEsc(n.route || '#/home')}" data-read-id="${wEsc(n.id)}">Abrir</button>
+        </div>
+      </div>`;
+    }).join('');
+    return;
+  }
+
+  if (widgetTab === 'tasks') {
+    const items = f.tasks.filter((t) => matches(t.title, t.contactName));
+    if (!items.length) {
+      wList.innerHTML = `<div class="empty"><b>${q ? 'Nenhuma tarefa encontrada' : 'Nenhuma tarefa aberta'}</b><span>Suas tarefas pendentes e lembretes aparecem aqui.</span></div>`;
+      return;
+    }
+    const now = Date.now();
+    wList.innerHTML = items.map((t) => {
+      const late = !!t.dueAt && new Date(t.dueAt).getTime() < now;
+      const dueStr = t.dueAt ? new Date(t.dueAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Sem prazo';
+      const val = t.value && t.value > 0 ? t.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
+      return `<div class="item">
+        <div class="row">
+          <span class="pill ${late ? 'p-red' : 'p-blue'}">${late ? 'Atrasada' : t.status === 'in_progress' ? 'Em andamento' : 'Pendente'}</span>
+          ${val ? `<span class="pill p-green">${wEsc(val)}</span>` : ''}
+        </div>
+        <div class="it-ttl">${wEsc(t.title)}</div>
+        ${t.contactName ? `<div class="it-msg">Cliente: ${wEsc(t.contactName)}</div>` : ''}
+        <div class="it-ft">
+          <span>${wEsc(dueStr)}</span>
+          <button class="act" data-done-task="${wEsc(t.id)}">✓ Concluir</button>
+        </div>
+      </div>`;
+    }).join('');
+    return;
+  }
+
+  if (widgetTab === 'appointments') {
+    const items = f.appointments.filter((a) => matches(a.contactName, a.serviceName, a.professionalName));
+    if (!items.length) {
+      wList.innerHTML = `<div class="empty"><b>${q ? 'Nenhum agendamento encontrado' : 'Sem agendamentos próximos'}</b><span>${f.loggedIn ? 'Novos agendamentos feitos pelos clientes aparecem aqui.' : 'Faça login na extensão para acompanhar seus agendamentos.'}</span></div>`;
+      return;
+    }
+    wList.innerHTML = items.map((a) => {
+      const [sLbl, sCls] = APPT_STATUS_LABEL[a.status] ?? [a.status, 'p-gray'];
+      const when = new Date(a.startsAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const money = wMoney(a.priceCents);
+      return `<div class="item clickable" data-open-route="#/appointments">
+        <div class="row">
+          <span class="pill ${sCls}">${wEsc(sLbl)}</span>
+          <span class="pill p-gray">${wEsc(when)}</span>
+          ${money ? `<span class="pill p-green">${wEsc(money)}</span>` : ''}
+        </div>
+        <div class="it-ttl">${wEsc(a.serviceName || 'Agendamento')}</div>
+        <div class="it-msg">Cliente: ${wEsc(a.contactName)}${a.professionalName ? ` · ${wEsc(a.professionalName)}` : ''}</div>
+      </div>`;
+    }).join('');
+    return;
+  }
+
+  // Vendas / Compras (orders)
+  const items = f.orders.filter((o) => matches(o.code, o.customerName));
+  if (!items.length) {
+    wList.innerHTML = `<div class="empty"><b>${q ? 'Nenhuma venda encontrada' : 'Nenhum pedido recente'}</b><span>${f.loggedIn ? 'Compras feitas na loja digital e pedidos aparecem aqui.' : 'Faça login na extensão para acompanhar compras e vendas.'}</span></div>`;
+    return;
+  }
+  wList.innerHTML = items.map((o) => {
+    const [sLbl, sCls] = ORD_STATUS_LABEL[o.status] ?? [o.status, 'p-gray'];
+    const [pLbl, pCls] = PAY_STATUS_LABEL[o.paymentStatus] ?? [o.paymentStatus, 'p-gray'];
+    const money = wMoney(o.totalCents) || 'R$ 0,00';
+    return `<div class="item clickable" data-open-route="#/orders">
+      <div class="row">
+        <span class="pill ${sCls}">${wEsc(sLbl)}</span>
+        <span class="pill ${pCls}">${wEsc(pLbl)}</span>
+        <span class="pill p-green">${wEsc(money)}</span>
+      </div>
+      <div class="it-ttl">Pedido ${wEsc(o.code)} · ${wEsc(o.customerName)}</div>
+      <div class="it-ft">
+        <span>${o.itemsCount} item(ns)</span>
+        <span>${wEsc(wAgo(o.createdAt))}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+widgetRoot.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const target = e.target as HTMLElement;
+  const tabBtn = target.closest<HTMLElement>('[data-tab]');
+  if (tabBtn?.dataset.tab) {
+    widgetTab = tabBtn.dataset.tab as WidgetTab;
+    renderWidget();
+    return;
+  }
+  const doneTask = target.closest<HTMLElement>('[data-done-task]');
+  if (doneTask?.dataset.doneTask) {
+    const id = doneTask.dataset.doneTask;
+    if (widgetFeed) {
+      widgetFeed = { ...widgetFeed, tasks: widgetFeed.tasks.filter((t) => t.id !== id) };
+      renderWidget();
+    }
+    void send({ type: 'WIDGET_COMPLETE_TASK', id }).then(() => void loadWidgetFeed(true));
+    return;
+  }
+  const openRoute = target.closest<HTMLElement>('[data-open-route]');
+  if (openRoute?.dataset.openRoute) {
+    const readId = openRoute.dataset.readId;
+    if (readId && widgetFeed) {
+      const targetNotif = widgetFeed.notifications.find((n) => n.id === readId);
+      if (targetNotif && !targetNotif.read) {
+        targetNotif.read = true;
+        widgetFeed.unreadCount = Math.max(0, widgetFeed.unreadCount - 1);
+        setUnreadPill(widgetFeed.unreadCount);
+        renderWidget();
+      }
+      void send({ type: 'WIDGET_MARK_READ', id: readId });
+    }
+    void send({ type: 'OPEN_DASHBOARD', hash: openRoute.dataset.openRoute });
+    closeWidget();
+    return;
+  }
+  const notifCard = target.closest<HTMLElement>('[data-notif-id]');
+  if (notifCard?.dataset.notifId && widgetFeed) {
+    const id = notifCard.dataset.notifId;
+    const item = widgetFeed.notifications.find((n) => n.id === id);
+    if (item && !item.read) {
+      item.read = true;
+      widgetFeed.unreadCount = Math.max(0, widgetFeed.unreadCount - 1);
+      setUnreadPill(widgetFeed.unreadCount);
+      renderWidget();
+      void send({ type: 'WIDGET_MARK_READ', id });
+    }
+    return;
+  }
+  const actBtn = target.closest<HTMLElement>('[data-act]');
+  const act = actBtn?.dataset.act;
+  if (act === 'close') closeWidget();
+  else if (act === 'refresh') void loadWidgetFeed(false);
+  else if (act === 'search') {
+    const show = !wSrchWrap.classList.contains('show');
+    wSrchWrap.classList.toggle('show', show);
+    wSrchBtn.classList.toggle('on', show);
+    if (show) wSrchInput.focus();
+    else { widgetSearch = ''; wSrchInput.value = ''; renderWidget(); }
+  } else if (act === 'sidepanel') {
+    closeWidget();
+    void send({ type: 'OPEN_SIDE_PANEL' });
+  } else if (act === 'dashboard') {
+    const hashMap: Record<WidgetTab, string> = { notifications: '#/home', tasks: '#/tasks', appointments: '#/appointments', orders: '#/orders' };
+    closeWidget();
+    void send({ type: 'OPEN_DASHBOARD', hash: hashMap[widgetTab] });
+  } else if (act === 'mark-all') {
+    if (widgetFeed) {
+      widgetFeed.notifications.forEach((n) => { n.read = true; });
+      widgetFeed.unreadCount = 0;
+      setUnreadPill(0);
+      renderWidget();
+    }
+    void send({ type: 'WIDGET_MARK_READ' });
+  }
+});
+
+wSrchInput.addEventListener('input', () => {
+  widgetSearch = wSrchInput.value;
+  renderWidget();
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (!widgetOpen) return;
+  const path = e.composedPath();
+  if (!path.includes(widgetHost) && !path.includes(host)) closeWidget();
+});
+window.addEventListener('keydown', (e) => { if (widgetOpen && e.key === 'Escape') closeWidget(); });
+window.addEventListener('resize', () => { if (widgetOpen) placeWidget(); });
+setInterval(() => { if (widgetOpen && document.visibilityState === 'visible') void loadWidgetFeed(true); }, 20_000);
 
 /** "em 25 min", "em 2 h", "há 10 min"… */
 function relTime(iso: string) {
@@ -206,6 +664,7 @@ function placeBadgeNow() {
   else p = { left: m.right - r.width - 18, top: window.innerHeight - r.height - 84 };
   setXY(host, clampTo(m ?? viewportRect(), r.width, r.height, p.left, p.top));
   host.style.visibility = 'visible';
+  if (widgetOpen) placeWidget();
 }
 
 async function updateBadge(chat: ActiveChat) {

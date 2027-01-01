@@ -12,7 +12,7 @@ import { registerWaApiRouter, apiSendStep, refreshStatus as refreshWaApiStatus }
 import { runRemoteSync, QUICK_REPLIES_KEY, nameKey, findRemoteContactByName, getChatIndex, waData, getAuthUser, WaApiException, type RGroup, type ROperatorNotificationKind } from '@/core';
 
 registerWaApiRouter();
-import { ACTIVE_CHAT_KEY, SYNC_RUN_KEY, type SyncRun, type ActiveChat, type ImportChatsResult, type LookupResult, type QuickReplyItem, type ChatActionResult, type RuntimeMessage, type TabMessage } from '@/shared/messages';
+import { ACTIVE_CHAT_KEY, SYNC_RUN_KEY, type SyncRun, type ActiveChat, type ImportChatsResult, type LookupResult, type QuickReplyItem, type ChatActionResult, type RuntimeMessage, type TabMessage, type WidgetFeedResult } from '@/shared/messages';
 
 const TICK = 'tick';
 const DIGEST = 'daily-digest';
@@ -556,6 +556,107 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, reply) => {
         await chrome.tabs.create({ url: dashboardUrl(msg.hash) });
         reply({ ok: true });
         break;
+      case 'WIDGET_FEED': {
+        const u = await getAuthUser();
+        const loggedIn = !!u && u.role !== 'admin';
+        const contactsMap = new Map((await db.contacts.toArray()).map((c) => [c.id, c.name]));
+        const openTasks = (await db.tasks.toArray())
+          .filter((t) => t.status === 'pending' || t.status === 'in_progress')
+          .sort((a, b) => (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9'))
+          .slice(0, 30)
+          .map((t) => ({
+            id: t.id,
+            title: t.title,
+            contactName: t.contactId ? contactsMap.get(t.contactId) : undefined,
+            dueAt: t.dueAt,
+            priority: t.priority,
+            status: t.status,
+            value: t.value,
+          }));
+
+        let notifications: WidgetFeedResult['notifications'] = [];
+        let unreadCount = 0;
+        let appointments: WidgetFeedResult['appointments'] = [];
+        let orders: WidgetFeedResult['orders'] = [];
+
+        if (loggedIn) {
+          const from = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+          const [notifRes, apptRes, ordRes] = await Promise.allSettled([
+            waData.listNotifications({ limit: 40 }),
+            waData.listAppointments({ from, limit: 25 }),
+            waData.listOrders({ limit: 25 }),
+          ]);
+          if (notifRes.status === 'fulfilled') {
+            unreadCount = notifRes.value.unread_count;
+            notifications = notifRes.value.items.map((n) => ({
+              id: n.id,
+              kind: n.kind,
+              title: n.title,
+              message: n.message,
+              route: n.route,
+              contactName: n.contact_name,
+              amountCents: n.amount_cents,
+              read: n.read,
+              createdAt: n.created_at,
+            }));
+            await chrome.storage.local.set({ unreadOpNotifs: unreadCount });
+            void refreshBadge();
+          }
+          if (apptRes.status === 'fulfilled') {
+            appointments = apptRes.value.items.map((a) => ({
+              id: a.id,
+              contactName: a.contact_name,
+              serviceName: a.service_name,
+              professionalName: a.professional_name,
+              startsAt: a.starts_at,
+              status: a.status,
+              priceCents: a.price_cents,
+            }));
+          }
+          if (ordRes.status === 'fulfilled') {
+            orders = ordRes.value.items.map((o) => ({
+              id: o.id,
+              code: o.code,
+              customerName: o.customer_name,
+              totalCents: o.total_cents,
+              status: o.status,
+              paymentStatus: o.payment_status,
+              itemsCount: o.items?.length ?? 0,
+              createdAt: o.created_at,
+            }));
+          }
+        }
+        reply({ loggedIn, unreadCount, notifications, tasks: openTasks, appointments, orders } satisfies WidgetFeedResult);
+        break;
+      }
+      case 'WIDGET_MARK_READ': {
+        try {
+          if (msg.id) {
+            await waData.markNotificationRead({ id: msg.id });
+          } else {
+            await waData.markAllNotificationsRead(msg.kind ? { kind: msg.kind } : {});
+          }
+          const cnt = await waData.unreadNotificationsCount().catch(() => null);
+          if (cnt) {
+            await chrome.storage.local.set({ unreadOpNotifs: cnt.unread_count });
+            await refreshBadge();
+          }
+          reply({ ok: true, unreadCount: cnt?.unread_count });
+        } catch {
+          reply({ ok: false });
+        }
+        break;
+      }
+      case 'WIDGET_COMPLETE_TASK': {
+        try {
+          await updateTask(msg.id, { status: 'done' });
+          await refreshBadge();
+          reply({ ok: true });
+        } catch (e) {
+          reply({ ok: false, error: (e as Error).message });
+        }
+        break;
+      }
     }
   })();
   return true; // resposta assíncrona

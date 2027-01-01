@@ -36,7 +36,10 @@ export type RuntimeMessage =
   | { type: 'CHAT_TASK_STATUS'; id: string; status: 'pending' | 'in_progress' | 'done' }
   | { type: 'SYNC_NOW' }
   | { type: 'SYNC_PROGRESS'; progress: Partial<SyncRun> }
-  | { type: 'SYNC_BATCH'; chats: ImportedChat[] };
+  | { type: 'SYNC_BATCH'; chats: ImportedChat[] }
+  | { type: 'WIDGET_FEED' }
+  | { type: 'WIDGET_MARK_READ'; id?: string; kind?: 'appointment' | 'order' | 'sale' | 'task' }
+  | { type: 'WIDGET_COMPLETE_TASK'; id: string };
 
 /** Estado da sincronização completa (chrome.storage.local "waSyncRun"). */
 export interface SyncRun {
@@ -86,3 +89,55 @@ export interface LookupResult {
 export const ACTIVE_CHAT_KEY = 'activeChat';
 
 export interface ChatTaskItem { id: string; title: string; dueAt?: string; priority: 'low' | 'medium' | 'high'; status: string }
+
+export interface WidgetNotificationItem {
+  id: string;
+  kind: 'appointment' | 'order' | 'sale' | 'task';
+  title: string;
+  message: string;
+  route: string;
+  contactName: string;
+  amountCents?: number | null;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface WidgetTaskItem {
+  id: string;
+  title: string;
+  contactName?: string;
+  dueAt?: string;
+  priority: 'low' | 'medium' | 'high';
+  status: string;
+  value?: number;
+}
+
+export interface WidgetAppointmentItem {
+  id: string;
+  contactName: string;
+  serviceName: string;
+  professionalName?: string;
+  startsAt: string;
+  status: string;
+  priceCents?: number | null;
+}
+
+export interface WidgetOrderItem {
+  id: string;
+  code: string;
+  customerName: string;
+  totalCents: number;
+  status: string;
+  paymentStatus: string;
+  itemsCount: number;
+  createdAt: string;
+}
+
+export interface WidgetFeedResult {
+  loggedIn: boolean;
+  unreadCount: number;
+  notifications: WidgetNotificationItem[];
+  tasks: WidgetTaskItem[];
+  appointments: WidgetAppointmentItem[];
+  orders: WidgetOrderItem[];
+}
