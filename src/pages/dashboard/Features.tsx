@@ -318,7 +318,7 @@ function AiConfig() {
       </div>
       <p className="flex items-start gap-1.5 border-t border-border pt-3 text-[11px] text-muted">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        A chave fica salva só neste navegador e as chamadas vão direto daqui para o provedor escolhido — nada passa por servidores do WA Gestor. Ao usar a IA, o rascunho, as últimas mensagens da conversa e as anotações do contato são enviados ao provedor; o custo de uso é cobrado na sua conta dele.
+        A chave fica salva só neste navegador e as chamadas vão direto daqui para o provedor escolhido — nada passa por servidores do WA-Gerencia. Ao usar a IA, o rascunho, as últimas mensagens da conversa e as anotações do contato são enviados ao provedor; o custo de uso é cobrado na sua conta dele.
       </p>
     </Card>
   );

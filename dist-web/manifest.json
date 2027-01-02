@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "WA Gestor — CRM para WhatsApp",
-  "short_name": "WA Gestor",
+  "name": "WA-Gerencia — CRM para WhatsApp",
+  "short_name": "WA-Gerencia",
   "version": "1.11.0",
   "description": "CRM pessoal e assistente de relacionamento para quem atende pelo WhatsApp Web.",
   "icons": {
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "WA Gestor"
+    "default_title": "WA-Gerencia"
   },
   "side_panel": {
     "default_path": "sidepanel.html"

@@ -1,4 +1,4 @@
-# WA Gestor — CRM + Assistente para WhatsApp Web
+# WA-Gerencia — CRM + Assistente para WhatsApp Web
 
 Documento de projeto: arquitetura, pastas, modelagem, navegação, wireframes e plano de implementação.
 
@@ -155,7 +155,7 @@ Notificação do Chrome ─▶ “Abrir conversa” | “Adiar 1h” | “Conclu
 **Dashboard**
 ```
 ┌────────────┬───────────────────────────────────────────────────────────────┐
-│ ◼ WA Gestor│ Boa tarde, Michael                 [Agendar][Tarefa][+Contato]│
+│ ◼ WA-Gerencia│ Boa tarde, Michael                 [Agendar][Tarefa][+Contato]│
 │ [Buscar ⌘K]├───────────────────────────────────────────────────────────────┤
 │ ▣ Dashboard│ ┌Total 120┐┌Novos 8┐┌Ativos 34┐┌Negociação 12 · R$ 48k┐        │
 │ ☺ Contatos │ ┌Vendas 21┐┌Pend. 15┐┌Atrasados 3┐┌Msgs hoje 5┐             │
@@ -194,7 +194,7 @@ Notificação do Chrome ─▶ “Abrir conversa” | “Adiar 1h” | “Conclu
 **Side panel no WhatsApp Web**
 ```
 ┌ WhatsApp Web ─────────────────────────────┬ Side panel ─────────────┐
-│ ┌ Carlos M. ──────────────────────────┐   │ ◼ WA Gestor  ● WhatsApp │
+│ ┌ Carlos M. ──────────────────────────┐   │ ◼ WA-Gerencia  ● WhatsApp │
 │ │ …conversa…                          │   │ (CM) Carlos Menezes  ⋯  │
 │ │                                     │   │ [Orçamento enviado▾]    │
 │ │                 ┌───────────────────┐   │ [● Atacado]             │

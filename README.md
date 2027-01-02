@@ -1,4 +1,4 @@
-# WA Gestor — CRM para WhatsApp Web (MVP)
+# WA-Gerencia — CRM para WhatsApp Web (MVP)
 
 Extensão Chrome (Manifest V3) que funciona como CRM pessoal e assistente de relacionamento para quem atende pelo WhatsApp Web.
 React + TypeScript + Vite + Tailwind + Lucide, dados locais em IndexedDB (Dexie).

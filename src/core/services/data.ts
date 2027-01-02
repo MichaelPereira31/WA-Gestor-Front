@@ -110,7 +110,7 @@ export async function exportContactsCSV(ids?: string[]): Promise<string> {
 const TABLES = ['contacts', 'tags', 'notes', 'tasks', 'templates', 'scheduled', 'interactions', 'automations', 'audit', 'webhooks', 'outbox', 'campaigns', 'autoReplyRules', 'autoReplyLog'] as const;
 
 export async function exportBackup(): Promise<string> {
-  const data: Record<string, unknown> = { app: 'wa-gestor-crm', version: 1, exportedAt: nowISO(), settings: await getSettings() };
+  const data: Record<string, unknown> = { app: 'wa-gerencia-crm', version: 1, exportedAt: nowISO(), settings: await getSettings() };
   for (const t of TABLES) data[t] = await db.table(t).toArray();
   await audit('data', 'export', 'Backup completo exportado');
   return JSON.stringify(data, null, 2);
@@ -118,7 +118,7 @@ export async function exportBackup(): Promise<string> {
 
 export async function importBackup(json: string) {
   const data = JSON.parse(json) as Record<string, unknown>;
-  if (data.app !== 'wa-gestor-crm') throw new Error('Arquivo de backup inválido.');
+  if (data.app !== 'wa-gerencia-crm' && data.app !== 'wa-gestor-crm') throw new Error('Arquivo de backup inválido.');
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear();

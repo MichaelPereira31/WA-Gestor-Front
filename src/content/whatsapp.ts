@@ -157,7 +157,7 @@ root.innerHTML = `
   button.compact:not(:hover):not(.soon):not(.late){padding:6px;gap:0}
   button.compact:not(:hover):not(.soon):not(.late) .body{display:none}
 </style>
-<button title="Abrir central de notificações e atividades (WA Gestor) · arraste para mover">
+<button title="Abrir central de notificações e atividades (WA-Gerencia) · arraste para mover">
   <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
   <span class="body"><span class="txt">CRM</span><span class="alert" hidden></span></span>
   <span class="ubadge" hidden>0</span>
@@ -263,7 +263,7 @@ widgetRoot.innerHTML = `
   <div class="hd">
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
     <div class="hd-info">
-      <div class="ttl">Central WA Gestor</div>
+      <div class="ttl">Central WA-Gerencia</div>
       <div class="subttl" data-sub>Notificações, tarefas, agendamentos e vendas</div>
     </div>
     <button class="ic" data-act="search" title="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
@@ -635,7 +635,7 @@ function relTime(iso: string) {
 function setTaskAlert(a?: LookupResult['taskAlert']) {
   btn.classList.toggle('soon', !!a && !a.overdue);
   btn.classList.toggle('late', !!a?.overdue);
-  if (!a) { alertEl.hidden = true; btn.title = 'Abrir painel do CRM (WA Gestor) · arraste para mover · duplo clique: posição padrão'; placeBadge(); return; }
+  if (!a) { alertEl.hidden = true; btn.title = 'Abrir painel do CRM (WA-Gerencia) · arraste para mover · duplo clique: posição padrão'; placeBadge(); return; }
   const when = new Date(a.dueAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const head = a.overdue ? `Tarefa atrasada (venceu ${relTime(a.dueAt)})` : `Tarefa vence ${relTime(a.dueAt)}`;
   alertEl.hidden = false;

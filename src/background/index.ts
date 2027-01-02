@@ -142,7 +142,7 @@ async function pollOperatorNotifications(
         notify(
           `op:${n.id}`,
           n.title,
-          n.message || 'Nova atualização no WA Gestor',
+          n.message || 'Nova atualização no WA-Gerencia',
           [{ title: 'Abrir' }, { title: 'Marcar como lida' }],
           n.kind === 'order' || n.kind === 'appointment',
         );

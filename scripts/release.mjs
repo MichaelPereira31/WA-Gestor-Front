@@ -1,5 +1,5 @@
-// Depois do build: copia dist/ para release/wa-gestor-v<versão>/ (pronta para "Carregar sem compactação"
-// no Chrome) e gera release/wa-gestor-v<versão>.zip (para enviar à Chrome Web Store ou a um cliente).
+// Depois do build: copia dist/ para release/wa-gerencia-v<versão>/ (pronta para "Carregar sem compactação"
+// no Chrome) e gera release/wa-gerencia-v<versão>.zip (para enviar à Chrome Web Store ou a um cliente).
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -16,7 +16,7 @@ if (!existsSync(join(dist, 'manifest.json'))) {
   process.exit(1);
 }
 
-const name = `wa-gestor-v${version}`;
+const name = `wa-gerencia-v${version}`;
 const releaseDir = join(root, 'release');
 const outDir = join(releaseDir, name);
 const zipFile = join(releaseDir, `${name}.zip`);
@@ -35,7 +35,7 @@ try {
 }
 
 writeFileSync(join(releaseDir, `${name}.txt`), [
-  `WA Gestor ${version}`,
+  `WA-Gerencia ${version}`,
   `Gerado em: ${new Date().toISOString()}`,
   `API: ${apiUrl || '(não definida)'}`,
   '',

@@ -99,7 +99,7 @@ function WebhookEditor({ open, hook, onClose }: { open: boolean; hook?: Webhook;
     <Modal open={open} onClose={onClose} title={hook ? 'Editar webhook' : 'Novo webhook'} width={560} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Salvar</Button></>}>
       <div className="grid gap-3">
         <Field label="Nome"><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: n8n — vendas" /></Field>
-        <Field label="URL"><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://seu-n8n.com/webhook/wa-gestor" /></Field>
+        <Field label="URL"><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://seu-n8n.com/webhook/wa-gerencia" /></Field>
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted">Eventos</p>
           <div className="grid grid-cols-2 gap-1.5">

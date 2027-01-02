@@ -54,7 +54,7 @@ export function SettingsPage() {
     }
   };
 
-  const backup = async () => downloadFile(`wa-gestor-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup(), 'application/json');
+  const backup = async () => downloadFile(`wa-gerencia-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup(), 'application/json');
   const restore = async (f?: File) => {
     if (!f) return;
     if (!(await confirm({ title: 'Restaurar backup?', text: 'Todos os dados atuais serão substituídos pelo conteúdo do arquivo.', confirmLabel: 'Restaurar', danger: true }))) return;

@@ -9,7 +9,7 @@ import type {
   ConsentStatus,
 } from './types';
 
-export const APP_NAME = 'WA Gestor';
+export const APP_NAME = 'WA-Gerencia';
 
 export const CONTACT_STATUS: Record<ContactStatus, { label: string; tone: Tone }> = {
   lead: { label: 'Novo lead', tone: 'blue' },

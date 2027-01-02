@@ -147,7 +147,7 @@ export async function deleteWebhook(id: string) {
 export async function testWebhook(id: string) {
   const w = await db.webhooks.get(id);
   if (!w) throw new DomainError('Webhook não encontrado.');
-  const r = await post(w, 'test', { event: 'test', occurredAt: nowISO(), data: { message: 'Teste do WA Gestor' } }, uid());
+  const r = await post(w, 'test', { event: 'test', occurredAt: nowISO(), data: { message: 'Teste do WA-Gerencia' } }, uid());
   await db.webhooks.update(id, { lastStatus: r.status, lastDeliveryAt: nowISO() });
   if (!r.ok) throw new DomainError(`Falhou: ${r.error}`);
   return r.status;
