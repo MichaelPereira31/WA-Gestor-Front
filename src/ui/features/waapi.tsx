@@ -118,6 +118,11 @@ export function LoginScreen({ compact }: { compact?: boolean }) {
               {TERMS_URL && <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg">Termos de Uso</a>}
             </p>
           )}
+          {!isExtension && (
+            <p className="pt-1 text-center text-xs">
+              <a href="/" className="text-muted underline-offset-2 hover:text-fg hover:underline">← Voltar para a página inicial</a>
+            </p>
+          )}
           {compact && <FullScreenLink />}
         </form>
       </Card>
