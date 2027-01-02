@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { CheckCircle2, Loader2, QrCode, LogOut, Power, AlertTriangle, Unplug, RefreshCw, Smartphone, LogIn, Eye, EyeOff, MessageCircle, Trash2, Maximize2 } from 'lucide-react';
+import { CheckCircle2, Loader2, QrCode, LogOut, Power, AlertTriangle, Unplug, RefreshCw, Smartphone, LogIn, Eye, EyeOff, Trash2, Maximize2 } from 'lucide-react';
 import { APP_NAME, AUTH_USER_KEY, ROLE_LABEL, formatPhone, type WaUser, type WhatsAppSession } from '@/core';
 import { PRIVACY_URL, TERMS_URL } from '@/config';
 import { isExtension, onStorageChange, storageGet } from '@/shared/runtime';
@@ -90,8 +90,8 @@ export function LoginScreen({ compact }: { compact?: boolean }) {
   return (
     <div className={cn('flex items-center justify-center', compact ? 'p-4' : 'h-full overflow-y-auto p-6')}>
       <Card className="w-full max-w-sm p-6">
-        <div className="mb-5 flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/15"><MessageCircle className="h-5 w-5 text-primary" /></span>
+        <div className="mb-5 flex items-center gap-2.5">
+          <img src="icons/icon128.png" className="h-9 w-9 shrink-0" alt={APP_NAME} />
           <div>
             <p className="text-sm font-semibold">{APP_NAME}</p>
             <p className="text-xs text-muted">Entre com a conta da sua empresa</p>
